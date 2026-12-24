@@ -97,6 +97,8 @@ function lightbox(items, initial, personal = false) {
         }
       };
     }
+    if (site.preview)
+      dialog.querySelectorAll("#save,a").forEach((el) => el.remove());
     $("#close").focus();
   }
   dialog.onkeydown = (e) => {
@@ -150,7 +152,13 @@ async function gallery() {
     .join(
       "",
     )}<span><input name="fav" type="checkbox" id="fav" ${q.has("fav") ? "checked" : ""}> <label style="display:inline" for="fav">Favoritas</label></span><button class="primary">Pesquisar</button><a href="/galeria">Limpar</a></form><div class="grid"></div><div class="tools" id="more"></div>`;
-  for (const k in filters) $("[name=" + k + "]").value = q.get(k) || "";
+  if (site.preview) {
+    $("#fav").parentElement.remove();
+    for (const k of ["event", "season", "championship"])
+      document.querySelector('[name="' + k + '"]').remove();
+  }
+  for (const k in filters)
+    if ($("[name=" + k + "]")) $("[name=" + k + "]").value = q.get(k) || "";
   let items = [];
   async function more() {
     q.set("offset", items.length);
@@ -247,6 +255,7 @@ function connect(refresh = null) {
     );
   }
   live();
+  if (site.preview) return;
   let ws;
   function open() {
     ws = new WebSocket(
@@ -385,6 +394,19 @@ function challenge() {
 }
 async function main() {
   site = await api("public/site" + (page === "index" ? "?visit" : ""));
+  if (site.preview) {
+    document
+      .querySelector("header")
+      .insertAdjacentHTML(
+        "beforebegin",
+        '<div style="text-align:center;padding:6px;background:#13272a;font-size:13px">Versão de testes · Portefólio em modo de leitura</div>',
+      );
+    if (page === "portal") {
+      root.innerHTML =
+        "<p>A área privada está desativada nesta versão de testes.</p>";
+      return;
+    }
+  }
   cfg = Object.fromEntries(site.settings.map((x) => [x.name, x.value]));
   if (/^#[a-f0-9]{6}$/i.test(cfg.Cor))
     document.documentElement.style.setProperty("--a", cfg.Cor);
@@ -535,6 +557,9 @@ async function main() {
           }[page],
       ) +
       "</div>";
+  if (site.preview && $("#contacto"))
+    $("#contacto").outerHTML =
+      "<p>O envio de pedidos está desativado nesta versão de testes.</p>";
   if ($("#contacto")) {
     if (q.has("foto")) $("#contacto select").value = "Compra de fotografia";
     bind($("#contacto"), async (data) => {

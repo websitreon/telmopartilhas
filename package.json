@@ -5,7 +5,7 @@
   "description": "Plataforma nova de fotografia e gestão de Rallycross — Cloudflare Workers, D1 e R2.",
   "scripts": {
     "dev": "wrangler dev",
-    "check": "tsc && node scripts/check.mjs && node --test tests/*.test.mjs",
+    "check": "tsc && node scripts/check.mjs && node --test tests/*.test.mjs && node scripts/cloud-preview.mjs",
     "deploy": "wrangler deploy",
     "db:create": "wrangler d1 create telmo-partilhas-rx-db",
     "db:migrate:local": "wrangler d1 migrations apply DB --local",
