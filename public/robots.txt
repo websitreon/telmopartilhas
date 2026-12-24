@@ -1,0 +1,5 @@
+User-agent: *
+Disallow: /admin
+Disallow: /api/
+Disallow: /portal
+Sitemap: https://telmopartilhas.pt/sitemap.xml

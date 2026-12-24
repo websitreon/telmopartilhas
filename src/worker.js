@@ -89,20 +89,21 @@ async function bodyJson(request) {
 }
 
 async function getStandings(env, sessionId) {
-  const session = await env.DB.prepare(`SELECT id, event_id, name, session_type, classification_mode, status, started_at, finished_at
-    FROM race_sessions WHERE id=?`).bind(sessionId).first();
+  const session = await env.DB.prepare(`SELECT rs.id,rs.event_id,rs.name,rs.session_type,rs.classification_mode,rs.status,rs.started_at,rs.finished_at,e.name AS event_name
+    FROM race_sessions rs JOIN events e ON e.id=rs.event_id WHERE rs.id=? AND e.published=1 AND rs.status IN ('live','finished')`).bind(sessionId).first();
   if (!session) return null;
   const { results = [] } = await env.DB.prepare(`SELECT ee.id AS entry_id, ee.car_number, ee.category,
       d.id AS driver_id, d.name AS driver_name, d.team,
       COUNT(CASE WHEN l.valid=1 THEN 1 END) AS lap_count,
       COALESCE(SUM(CASE WHEN l.valid=1 THEN l.lap_time_ms ELSE 0 END),0) AS total_time_ms,
       MIN(CASE WHEN l.valid=1 THEN l.lap_time_ms END) AS best_lap_ms,
+      (SELECT last.lap_time_ms FROM laps last WHERE last.entry_id=ee.id AND last.session_id=? AND last.valid=1 ORDER BY last.lap_number DESC LIMIT 1) AS last_ms,
       MAX(l.passed_at) AS last_pass_at
     FROM event_entries ee
     JOIN drivers d ON d.id=ee.driver_id
     LEFT JOIN laps l ON l.entry_id=ee.id AND l.session_id=?
     WHERE ee.event_id=? AND ee.status='confirmed'
-    GROUP BY ee.id, ee.car_number, ee.category, d.id, d.name, d.team`).bind(sessionId, session.event_id).all();
+    GROUP BY ee.id, ee.car_number, ee.category, d.id, d.name, d.team`).bind(sessionId, sessionId, session.event_id).all();
   const rows = results.map(row => ({
     ...row,
     lap_count: Number(row.lap_count || 0),
@@ -128,9 +129,10 @@ async function getLiveSnapshot(env) {
   return { live: true, session: active, standings: data?.standings || [] };
 }
 async function mediaResponse(request, env, mediaId) {
-  const row = await env.DB.prepare(`SELECT object_key, content_type, size_bytes, is_public
+  const row = await env.DB.prepare(`SELECT object_key, content_type, size_bytes, is_public, driver_id
     FROM media WHERE id=? LIMIT 1`).bind(mediaId).first();
-  if (!row || (!row.is_public && !(await verifyDriverSession(request, env)) && !(await requireAdmin(request, env)))) {
+  const owner = row && !row.is_public && row.driver_id && (await verifyDriverSession(request, env))?.driver_id === row.driver_id;
+  if (!row || (!row.is_public && !owner && !(await requireAdmin(request, env)))) {
     return new Response('Não encontrado', { status: 404 });
   }
   const object = await env.MEDIA.get(row.object_key, { range: request.headers, onlyIf: request.headers });
@@ -470,6 +472,12 @@ function withSecurity(response) {
 export default {
   async fetch(request, env) {
     try {
+      const url = new URL(request.url);
+      if (url.hostname.endsWith('.workers.dev') && url.hostname !== 'telmopartilhas.websitreon.workers.dev') {
+        if (url.pathname === '/portal' || url.pathname === '/portal.html') return Response.redirect('https://telmopartilhas.pt/portal',302);
+        if (url.pathname.startsWith('/admin') || (url.pathname.startsWith('/api/') &&
+          !(request.method === 'GET' && /^\/api\/(public\/|media\/|health$)/.test(url.pathname)))) return new Response('Área reservada ao domínio oficial',{status:403});
+      }
       const api = await route(request, env);
       if (api) return withSecurity(api);
       return withSecurity(await env.ASSETS.fetch(request));

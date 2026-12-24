@@ -19,3 +19,13 @@ for (const file of [
 const config = readFileSync('wrangler.toml', 'utf8');
 if (!config.includes('telmo-partilhas-rx-db')) throw new Error('D1 nova não configurada');
 console.log('Telmo Partilhas Rallycross: verificações de estrutura e sintaxe concluídas.');
+for(const file of ['index','galeria','pilotos','calendario','classificacoes','servicos','reportagens','portal','privacidade','cookies','termos','404']){
+ const html=readFileSync('public/'+file+'.html','utf8');
+ for(const [,url] of html.matchAll(/(?:src|href)="(\/[^"]*)"/g)){
+  const path=url.split(/[?#]/)[0];
+  const name='public'+(path==='/'?'/index':path);
+  if(!existsSync(name)&&!existsSync(name+'.html'))throw Error(file+' → '+url);
+ }
+ if(!html.includes('instagram.com/telmo_partilhas_rx/')||!html.includes('facebook.com/TelmoPartilhasRX/'))throw Error('Faltam contactos');
+}
+for(let n=0;n<10;n++)for(const size of ['','-s'])if(!existsSync('public/assets/rx/'+n+size+'.webp'))throw Error('Fotografia em falta');

@@ -1,0 +1,154 @@
+import { readFileSync, writeFileSync } from "node:fs";
+const pages = {
+  index: "Início",
+  galeria: "Galeria",
+  calendario: "Calendário",
+  classificacoes: "Classificações",
+  pilotos: "Pilotos",
+  reportagens: "Reportagens",
+  servicos: "Serviços",
+  portal: "Área de piloto",
+  privacidade: "Privacidade",
+  cookies: "Cookies",
+  termos: "Termos",
+  404: "Página não encontrada",
+};
+const social =
+  '<a rel="noopener noreferrer" target="_blank" href="https://www.instagram.com/telmo_partilhas_rx/">Instagram ↗</a><a rel="noopener noreferrer" target="_blank" href="https://www.facebook.com/TelmoPartilhasRX/">Facebook ↗</a>';
+const contact = `<section class="block" id="contacto"><div class="tag">Contacto</div><h2>Fala com o Telmo</h2><p>Envia uma mensagem pelo Instagram ou pelo Facebook. Para encontrar a tua fotografia, indica a prova, o número do carro e a categoria.</p><div class="actions">${social.replaceAll("<a ", '<a class="button outline" ')}</div></section>`;
+const stories = [
+  [
+    "lousada",
+    4,
+    "Lousada à primeira curva",
+    "À saída da reta, o arco do Euro RX de Portugal enquadra o pelotão. Na bancada, os olhos seguem os carros. A minha objetiva fica à espera de ver quem ocupa o espaço junto ao muro.",
+  ],
+  [
+    "terra",
+    7,
+    "O desenho da terra",
+    "O número 38 já aponta para a saída. Atrás dele, a terra desenha a trajetória que o carro acabou de fazer. Noutro enquadramento, a nuvem quase engole dois carros lado a lado.",
+  ],
+  [
+    "limite",
+    8,
+    "Sob os holofotes",
+    "À noite, a pista muda de cor. Ao acompanhar o número 104, as luzes da vedação transformam-se em linhas e o nome de A. Sousa continua legível no vidro.",
+  ],
+];
+const copy = {
+  index: `<section class="block"><div class="head"><h2>Álbuns em destaque</h2><a class="link" href="/galeria">Ver todos →</a></div><div class="cards">${[
+    ["terra", 9, "Terra no ar"],
+    ["lousada", 5, "Lousada"],
+    ["limite", 2, "No limite"],
+  ]
+    .map(
+      ([id, n, title], i) =>
+        `<a class="tile" href="/galeria?album=${id}"><img loading="lazy" src="/assets/rx/${n}-s.webp" alt=""><span class="label">0${i + 1} / Rallycross</span><h3>${title} →</h3></a>`,
+    )
+    .join(
+      "",
+    )}</div></section><div id="agenda"></div><section class="block spread"><img loading="lazy" src="/assets/rx/3.webp" alt="Carro azul a levantar terra diante das bancadas de Lousada"><div><div class="tag">Atrás da objetiva</div><h2>Sou o Telmo.</h2><p>Fotografo automobilismo em Portugal, com especial atenção ao Campeonato Nacional de Rallycross. Gosto de apanhar o instante em que as quatro rodas saem do chão e a reação da bancada quando os carros voltam a tocar na pista.</p><a class="link" href="/reportagens">Ver reportagens →</a></div></section>${contact}`,
+  reportagens:
+    stories
+      .map(
+        ([id, n, title, body]) =>
+          `<article class="spread block"><img src="/assets/rx/${n}.webp" alt="${title}" loading="lazy"><div><div class="tag">Rallycross</div><h2>${title}</h2><p>${body}</p><a class="link" href="/galeria?album=${id}">Abrir álbum →</a></div></article>`,
+      )
+      .join("") + contact,
+  servicos: `<div class="cards">${[
+    [
+      "Pilotos",
+      "Queres fotografias do teu carro em pista? Indica a prova, a categoria e o teu número.",
+      8,
+    ],
+    [
+      "Equipas",
+      "Pede uma reportagem para a equipa. Inclui os pilotos, as sessões e as datas a acompanhar.",
+      4,
+    ],
+    [
+      "Publicações",
+      "Para usar uma fotografia nas redes sociais, na imprensa ou numa campanha, indica a imagem e a utilização pretendida.",
+      7,
+    ],
+  ]
+    .map(
+      ([t, d, n]) =>
+        `<article class="panel"><img src="/assets/rx/${n}-s.webp" alt=""><h3>${t}</h3><p>${d}</p></article>`,
+    )
+    .join("")}</div><div id="pedido"></div>${contact}`,
+  privacidade:
+    '<p class="copy">A Telmo Partilhas publica fotografias e informação desportiva, incluindo nomes, números e tempos de pilotos. A área reservada usa o email da conta e uma sessão para autenticação. Para pedir acesso aos teus dados, uma correção ou a remoção de uma imagem, contacta o Telmo com a ligação relevante. As mensagens enviadas nas redes sociais ficam sujeitas às regras dessas plataformas.</p>' +
+    contact,
+  cookies:
+    '<p class="copy">A área de piloto usa um cookie de sessão para manter a autenticação. Quando marcas uma fotografia como favorita, o site guarda apenas a referência no teu navegador. Podes desmarcá-la na galeria ou limpar os dados do site. As redes sociais só abrem quando segues uma ligação.</p>',
+  termos:
+    '<p class="copy">Podes partilhar as ligações desta galeria. Para reproduzir, editar ou publicar uma fotografia, pede autorização à Telmo Partilhas. Os tempos apresentados são informativos. Consulta a organização da prova para obter a classificação oficial.</p>' +
+    contact,
+  404: '<a class="button primary" href="/">Voltar ao início →</a>',
+  portal: readFileSync("scripts/portal.html", "utf8"),
+};
+writeFileSync(
+  "public/sitemap.xml",
+  '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' +
+    Object.keys(pages)
+      .filter((k) => !["portal", "404"].includes(k))
+      .map(
+        (k) =>
+          "<url><loc>https://telmopartilhas.pt/" +
+          (k === "index" ? "" : k) +
+          "</loc></url>",
+      )
+      .join("") +
+    "</urlset>",
+);
+for (const [key, name] of Object.entries(pages)) {
+  const title =
+    key === "index"
+      ? "Telmo Partilhas · Fotografia de Rallycross"
+      : name + " · Telmo Partilhas";
+  const url = "https://telmopartilhas.pt/" + (key === "index" ? "" : key);
+  writeFileSync(
+    "public/" + key + ".html",
+    `<!doctype html>
+<html lang="pt-PT"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${title}</title><meta name="description" content="${name} — fotografia de automobilismo, provas e tempos de rallycross em Portugal.">
+<link rel="canonical" href="${url}"><meta property="og:url" content="${url}"><meta property="og:locale" content="pt_PT"><meta property="og:title" content="${title}"><meta property="og:image" content="https://telmopartilhas.pt/assets/rx/0.webp">
+<meta property="og:type" content="website"><meta name="theme-color" content="#0a0c0e">
+<link rel="icon" href="/assets/icon.png"><link rel="preload" href="/assets/display.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/rx.css">
+${key === "index" ? '<link rel="preload" as="image" href="/assets/rx/0.webp">' : ""}
+${["404", "portal"].includes(key) ? '<meta name="robots" content="noindex">' : ""}
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"Telmo Partilhas","url":"https://telmopartilhas.pt/"}</script>
+</head><body data-page="${key}">
+<a class="skip" href="#main">Saltar para o conteúdo</a>
+<header><div class="wrap bar">
+<a class="brand" href="/"><img alt="" src="/assets/mark.png">Telmo<span>Partilhas</span></a>
+<nav>${Object.entries(pages)
+      .filter(
+        ([k]) =>
+          !["404", "portal", "cookies", "termos", "privacidade"].includes(k),
+      )
+      .map(
+        ([k, v]) =>
+          `<a ${k === key ? 'aria-current="page"' : ""} href="/${k === "index" ? "" : k}">${v}</a>`,
+      )
+      .join("")}</nav>
+<a href="/portal" class="button outline"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="7" r="4"/><path d="M4 22v-3a8 7 0 0116 0v3"/></svg> Área de piloto</a>
+<button id="menu" aria-label="Menu" aria-expanded="false">☰</button></div></header>
+<main id="main">${
+      key === "index"
+        ? `<section class="hero"><img fetchpriority="high" id="cover" src="/assets/rx/0.webp" alt="Dois carros de rallycross numa nuvem de terra">
+<div class="wrap heroInner"><div><div class="tag" id="strap">Fotografia de automobilismo</div>
+<h1><span id="headline">Rallycross</span><br><em id="second">em foco.</em></h1>
+<div class="actions"><a class="button primary" href="/galeria">Explorar galeria <span>→</span></a><a class="button outline" href="/classificacoes"><i></i> Tempos</a></div></div>
+<div class="slider"><button id="prev" aria-label="Anterior">←</button><button id="next" aria-label="Seguinte">→</button><b id="slide">01</b><div class="line"></div>03 <span id="caption">Duelo na terra</span></div></div></section>`
+        : `<div class="wrap top"><div class="tag">Telmo Partilhas / Rallycross</div><h1>${name}</h1></div>`
+    }
+<div id="content" class="wrap">${copy[key] || '<p role="status">A carregar…</p>'}</div></main>
+<footer><div class="wrap"><b>© Telmo Partilhas · ${new Date().getFullYear()}</b>${social}<a href="/servicos#contacto">Contacto</a><a href="/privacidade">Privacidade</a><a href="/cookies">Cookies</a><a href="/termos">Termos</a></div></footer>
+<script type="module" src="/js/site.js?v=rx1"></script>${key === "portal" ? '<script defer src="/js/portal.js"></script>' : ""}</body></html>`,
+  );
+}
