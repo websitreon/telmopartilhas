@@ -89,20 +89,21 @@ async function bodyJson(request) {
 }
 
 async function getStandings(env, sessionId) {
-  const session = await env.DB.prepare(`SELECT id, event_id, name, session_type, classification_mode, status, started_at, finished_at
-    FROM race_sessions WHERE id=?`).bind(sessionId).first();
+  const session = await env.DB.prepare(`SELECT rs.id,rs.event_id,rs.name,rs.session_type,rs.classification_mode,rs.status,rs.started_at,rs.finished_at,e.name AS event_name
+    FROM race_sessions rs JOIN events e ON e.id=rs.event_id WHERE rs.id=? AND e.published=1 AND rs.status IN ('live','finished')`).bind(sessionId).first();
   if (!session) return null;
   const { results = [] } = await env.DB.prepare(`SELECT ee.id AS entry_id, ee.car_number, ee.category,
       d.id AS driver_id, d.name AS driver_name, d.team,
       COUNT(CASE WHEN l.valid=1 THEN 1 END) AS lap_count,
       COALESCE(SUM(CASE WHEN l.valid=1 THEN l.lap_time_ms ELSE 0 END),0) AS total_time_ms,
       MIN(CASE WHEN l.valid=1 THEN l.lap_time_ms END) AS best_lap_ms,
+      (SELECT last.lap_time_ms FROM laps last WHERE last.entry_id=ee.id AND last.session_id=? AND last.valid=1 ORDER BY last.lap_number DESC LIMIT 1) AS last_ms,
       MAX(l.passed_at) AS last_pass_at
     FROM event_entries ee
     JOIN drivers d ON d.id=ee.driver_id
     LEFT JOIN laps l ON l.entry_id=ee.id AND l.session_id=?
     WHERE ee.event_id=? AND ee.status='confirmed'
-    GROUP BY ee.id, ee.car_number, ee.category, d.id, d.name, d.team`).bind(sessionId, session.event_id).all();
+    GROUP BY ee.id, ee.car_number, ee.category, d.id, d.name, d.team`).bind(sessionId, sessionId, session.event_id).all();
   const rows = results.map(row => ({
     ...row,
     lap_count: Number(row.lap_count || 0),
@@ -128,9 +129,10 @@ async function getLiveSnapshot(env) {
   return { live: true, session: active, standings: data?.standings || [] };
 }
 async function mediaResponse(request, env, mediaId) {
-  const row = await env.DB.prepare(`SELECT object_key, content_type, size_bytes, is_public
+  const row = await env.DB.prepare(`SELECT object_key, content_type, size_bytes, is_public, driver_id
     FROM media WHERE id=? LIMIT 1`).bind(mediaId).first();
-  if (!row || (!row.is_public && !(await verifyDriverSession(request, env)) && !(await requireAdmin(request, env)))) {
+  const owner = row && !row.is_public && row.driver_id && (await verifyDriverSession(request, env))?.driver_id === row.driver_id;
+  if (!row || (!row.is_public && !owner && !(await requireAdmin(request, env)))) {
     return new Response('Não encontrado', { status: 404 });
   }
   const object = await env.MEDIA.get(row.object_key, { range: request.headers, onlyIf: request.headers });
@@ -231,8 +233,9 @@ async function driverApi(request, env, url) {
         FROM event_entries ee JOIN events e ON e.id=ee.event_id WHERE ee.driver_id=? ORDER BY e.start_date DESC LIMIT 30`).bind(driver.driver_id).all();
       const laps = await env.DB.prepare(`SELECT l.id,l.lap_number,l.lap_time_ms,l.passed_at,l.source,rs.name AS session_name,e.name AS event_name
         FROM laps l JOIN event_entries ee ON ee.id=l.entry_id JOIN race_sessions rs ON rs.id=l.session_id JOIN events e ON e.id=rs.event_id
-        WHERE ee.driver_id=? ORDER BY l.passed_at DESC LIMIT 100`).bind(driver.driver_id).all();
-      return json({ ok: true, entries: entries.results || [], laps: laps.results || [] });
+        WHERE ee.driver_id=? AND l.valid=1 ORDER BY l.passed_at DESC LIMIT 100`).bind(driver.driver_id).all();
+      const images = await env.DB.prepare("SELECT id,title FROM media WHERE driver_id=? AND content_type LIKE 'image/%' ORDER BY created_at DESC LIMIT 100").bind(driver.driver_id).all();
+      return json({ ok: true, entries: entries.results || [], laps: laps.results || [], images: images.results || [] });
     }
     if (path === '/api/driver/password' && request.method === 'POST') {
       if (!requireSameOrigin(request)) return json({ ok: false }, 403);
@@ -372,11 +375,15 @@ async function adminApi(request, env, url) {
     if (!['image/jpeg','image/png','image/webp'].includes(mime) || file.size > MAX_UPLOAD_BYTES) return json({ ok: false, error: 'Aceita JPG, PNG ou WEBP até 15 MB.' }, 415);
     // Privacy is opt-in: an absent/unchecked checkbox means private.
     const isPublic = ['on', 'true', '1'].includes(String(form.get('is_public') || '').toLowerCase());
+    for (const [field,table] of [['driver_id','drivers'],['event_id','events']]) {
+      const ref=text(form.get(field),80);
+      if(ref && !await env.DB.prepare('SELECT id FROM '+table+' WHERE id=?').bind(ref).first()) return json({ok:false,error:'Associação inválida.'},400);
+    }
     const mediaId = id(), ext = mime === 'image/jpeg' ? 'jpg' : mime.split('/')[1];
     const key = `gallery/${new Date().toISOString().slice(0,10)}/${mediaId}.${ext}`;
-    await env.MEDIA.put(key, file.stream(), { httpMetadata: { contentType: mime, cacheControl: 'public, max-age=86400' } });
-    await env.DB.prepare(`INSERT INTO media(id,object_key,filename,content_type,size_bytes,title,caption,event_id,driver_id,is_public,created_at)
-      VALUES(?,?,?,?,?,?,?,?,?,?,?)`).bind(mediaId, key, text(file.name, 240), mime, file.size, text(form.get('title'), 180), text(form.get('caption'), 500), text(form.get('event_id'), 80) || null, text(form.get('driver_id'), 80) || null, isPublic ? 1 : 0, now()).run();
+    await env.MEDIA.put(key, file.stream(), { httpMetadata: { contentType: mime, cacheControl: isPublic?'public, max-age=86400':'private, no-store' } });
+    try { await env.DB.prepare(`INSERT INTO media(id,object_key,filename,content_type,size_bytes,title,caption,event_id,driver_id,is_public,created_at)
+      VALUES(?,?,?,?,?,?,?,?,?,?,?)`).bind(mediaId, key, text(file.name, 240), mime, file.size, text(form.get('title'), 180), text(form.get('caption'), 500), text(form.get('event_id'), 80) || null, text(form.get('driver_id'), 80) || null, isPublic ? 1 : 0, now()).run(); } catch(error) { await env.MEDIA.delete(key); throw error; }
     await audit(env, actor, 'upload', 'media', mediaId, file.name);
     return json({ ok: true, media: { id: mediaId, url: `/api/media/${mediaId}`, title: text(form.get('title'), 180), is_public: isPublic } }, 201);
   }
@@ -470,6 +477,12 @@ function withSecurity(response) {
 export default {
   async fetch(request, env) {
     try {
+      const url = new URL(request.url);
+      if (url.hostname.endsWith('.workers.dev') && url.hostname !== 'telmopartilhas.websitreon.workers.dev') {
+        if (url.pathname === '/portal' || url.pathname === '/portal.html') return Response.redirect('https://telmopartilhas.pt/portal',302);
+        if (url.pathname.startsWith('/admin') || (url.pathname.startsWith('/api/') &&
+          !(request.method === 'GET' && /^\/api\/(public\/|media\/|health$)/.test(url.pathname)))) return new Response('Área reservada ao domínio oficial',{status:403});
+      }
       const api = await route(request, env);
       if (api) return withSecurity(api);
       return withSecurity(await env.ASSETS.fetch(request));

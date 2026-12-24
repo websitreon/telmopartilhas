@@ -1,0 +1,69 @@
+<section class="portal-wrap">
+  <div id="portal-login" class="panel">
+    <div class="eyebrow">ACESSO RESERVADO</div>
+    <h2>ENTRAR NO <em>PADDOCK.</em></h2>
+    <p>As credenciais são fornecidas pela administração do site.</p>
+    <form id="driver-login">
+      <label
+        >Email<input
+          name="email"
+          type="email"
+          autocomplete="username"
+          required
+          placeholder="nome@exemplo.pt" /></label
+      ><label
+        >Palavra-passe<input
+          name="password"
+          type="password"
+          autocomplete="current-password"
+          required
+          minlength="8"
+          placeholder="A tua palavra-passe" /></label
+      ><button class="primary" type="submit">ENTRAR ↗</button>
+      <p class="form-status" id="login-status" role="status"></p>
+    </form>
+  </div>
+  <div id="portal-dashboard" class="portal-dashboard hidden">
+    <div class="portal-welcome">
+      <div>
+        <p class="eyebrow">BEM-VINDO AO TEU PADDOCK</p>
+        <h2 id="driver-name">PILOTO</h2>
+        <p id="driver-meta"></p>
+      </div>
+      <button id="driver-logout" class="btn btn-outline">SAIR</button>
+    </div>
+    <div class="section-head sub-head">
+      <div>
+        <p class="eyebrow">O TEU HISTÓRICO</p>
+        <h2>PROVAS & <em>VOLTAS</em></h2>
+      </div>
+    </div>
+    <div id="driver-entries" class="portal-list"></div>
+    <div class="section-head sub-head">
+      <div>
+        <p class="eyebrow">TELEMETRIA SIMPLES</p>
+        <h2>ÚLTIMAS <em>PASSAGENS</em></h2>
+      </div>
+    </div>
+    <p id="personal-best"></p><div id="driver-laps" class="scroll"></div>
+    <h2>As minhas fotografias</h2><div class="grid" id="my-images"></div><form id="change-password" class="change-password">
+      <h3>ALTERAR PALAVRA-PASSE</h3>
+      <div class="form-row">
+        <input
+          name="current_password"
+          type="password"
+          required
+          placeholder="Palavra-passe atual"
+        /><input
+          name="new_password"
+          type="password"
+          required
+          minlength="10"
+          placeholder="Nova palavra-passe (10+ caracteres)"
+        />
+      </div>
+      <button class="btn btn-outline" type="submit">ATUALIZAR ↗</button>
+      <p class="form-status" id="password-status"></p>
+    </form>
+  </div>
+</section>
