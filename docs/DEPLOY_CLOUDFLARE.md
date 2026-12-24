@@ -1,105 +1,82 @@
-# Publicação — usando o GitHub existente
+# Instalação Cloudflare — Telmo Partilhas Rallycross
 
-Este projeto é novo, mas usa o repositório GitHub existente `websitreon/telmopartilhas`. Não criar outro repositório. O procedimento substitui os ficheiros do site antigo por esta aplicação nova, mantendo o repositório.
+O repositório é o GitHub existente `websitreon/telmopartilhas`, branch
+`rebuild/telmopartilhas`. O site antigo e os recursos antigos devem permanecer
+intactos até os testes terminarem.
 
-## 0. Substituir os ficheiros no mesmo repositório
+## Recursos novos existentes
 
-1. Abrir `https://github.com/websitreon/telmopartilhas` e clonar com GitHub Desktop.
-2. Criar uma branch local `rebuild/rallycross-from-zero`.
-3. Extrair o ZIP e copiar o conteúdo da pasta `telmo-partilhas-rallycross/` para a raiz da pasta local clonada. Copiar o conteúdo, não criar uma pasta aninhada.
-4. Substituir ficheiros com o mesmo nome e remover os ficheiros antigos que não pertencem ao projeto novo. Manter a pasta oculta `.git`.
-5. Fazer commit e Push origin. Abrir Pull Request para `main`.
-6. O workflow executa `npm run check` no Pull Request. Só faz deploy quando o PR for integrado em `main`.
+- Worker de teste: `telmopartilhas-preview`
+- D1: `telmo-partilhas-rx-db`
+- D1 ID: `a1c448c5-903d-4fbd-a488-26a9f622f24b`
+- R2 bucket: `telmo-partilhas-rx-media`
 
-O domínio antigo continua no Worker anterior até à troca final. Para garantir um teste isolado, o Worker novo chama-se `telmo-partilhas-rallycross` e começa apenas em `workers.dev`.
+O ficheiro `wrangler.toml` já referencia os IDs/nomes da nova D1/R2.
+Não criar novamente esses recursos e não usar a D1 ou R2 antigas.
 
-## 1. Criar recursos Cloudflare novos
+## Passo 1 — aplicar a migração
 
-Na pasta do projeto, autenticar Wrangler: 
+Na Cloudflare:
+1. Storage & Databases → D1 SQL Database.
+2. Abrir `telmo-partilhas-rx-db`.
+3. Escolher Console.
+4. Abrir o ficheiro `migrations/0001_initial.sql` neste repositório,
+   branch `rebuild/telmopartilhas`.
+5. Copiar todo o SQL, colar no Console e carregar Execute.
+6. Confirmar em Explore Data que existem 10 tabelas:
+   `drivers`, `driver_sessions`, `events`, `event_entries`,
+   `race_sessions`, `laps`, `timing_state`, `timing_ingest_log`,
+   `media`, `audit_log`.
 
+Também pode ser feito pelo terminal (na raiz do projeto):
 ```bash
 npm install
 npx wrangler login
-npx wrangler whoami
-```
-
-Criar uma D1 independente:
-
-```bash
-npx wrangler d1 create telmo-partilhas-rx-db
-```
-
-Copiar o `database_id` devolvido e substituir `REPLACE_WITH_NEW_D1_DATABASE_ID` em `wrangler.toml`. Manter `database_name = "telmo-partilhas-rx-db"`.
-
-Criar um bucket R2 independente:
-
-```bash
-npx wrangler r2 bucket create telmo-partilhas-rx-media
-```
-
-Aplicar a migração à D1 nova:
-
-```bash
 npx wrangler d1 migrations apply DB --remote
 ```
 
-A migração cria as tabelas próprias da aplicação: `drivers`, `driver_sessions`, `events`, `event_entries`, `race_sessions`, `laps`, `timing_state`, `timing_ingest_log`, `media` e `audit_log`. Não aplicar esta migração à D1 antiga.
+Executar apenas na D1 nova.
 
-## 2. Configurar segredos no GitHub
+## Passo 2 — criar Worker de teste ligado ao GitHub
 
-Em `GitHub → websitreon/telmopartilhas → Settings → Secrets and variables → Actions`, criar:
+Não ligar o repositório ao Worker de produção antigo. Criar uma aplicação Worker separada:
+1. Workers & Pages → Create application → Workers.
+2. Escolher Connect to Git.
+3. Autorizar GitHub.
+4. Repositório: `websitreon/telmopartilhas`.
+5. Branch: `rebuild/telmopartilhas`.
+6. Root directory: `/`.
+7. O nome do Worker tem de ser exatamente `telmopartilhas-preview`, igual ao
+   campo `name` do `wrangler.toml`.
+8. Build command: `npm run check`.
+9. Deploy command: `npx wrangler deploy`.
+10. Primeiro deploy apenas no endereço `workers.dev`. Não adicionar domínio.
 
-- `CLOUDFLARE_ACCOUNT_ID`
-- `CLOUDFLARE_API_TOKEN`
+O nome de projeto do Worker tem de coincidir com o nome da configuração Wrangler;
+caso contrário o Cloudflare Workers Builds falha.
 
-O token deve ter permissão de edição de Workers na conta certa. Não colocar o token em ficheiros, commits ou mensagens.
+## Passo 3 — secret de cronometragem
 
-## 3. Segredos Cloudflare
-
-Definir o token de cronometragem:
-
+Depois de o Worker de teste existir, abrir a pasta do projeto no terminal e executar:
 ```bash
 npx wrangler secret put TIMING_INGEST_TOKEN
 ```
+Introduzir uma string longa, aleatória e privada quando for solicitado. Não enviar
+o valor por chat nem o colocar em ficheiros do GitHub.
 
-`ADMIN_EMAILS` já está declarado em `wrangler.toml` com `websitreon@gmail.com`. O `TIMING_MIN_LAP_MS` predefinido é 8000 ms.
+## Passo 4 — testar o Worker
 
-## 4. Proteger o painel com Cloudflare Access
+Abrir o URL `workers.dev` apresentado no dashboard:
+- `/` — homepage.
+- `/api/health` — `database: true` e `media_storage: true`.
+- `/pilotos.html`, `/classificacoes.html`, `/galeria.html` — páginas públicas.
 
-Antes de abrir o painel a utilizadores, criar aplicações Self-hosted no Cloudflare Zero Trust → Access → Applications:
+A API administrativa está deliberadamente bloqueada nos hostnames `workers.dev`,
+porque esses endereços não estão protegidos pelo Access da zona personalizada.
+Não tentar iniciar sessão Admin no preview.
 
-1. Hostname `telmopartilhas.pt`, caminho `/admin*`.
-2. Hostname `telmopartilhas.pt`, caminho `/api/admin/*`.
-3. Política Allow com o email `websitreon@gmail.com`, sem políticas públicas/BYPASS.
+## Passo 5 — preparar produção mais tarde
 
-Para o ambiente temporário `workers.dev`, usar também as regras de Access compatíveis com o hostname de staging, ou manter o painel indisponível publicamente até configurar a política.
-
-## 5. Primeiro deploy de teste
-
-A configuração inicial mantém `workers_dev = true` e o bloco de domínio desativado. Depois de criar a D1/R2, preencher o ID D1, aplicar a migração e adicionar os secrets, integrar o PR em `main`. O GitHub Actions valida e publica o novo Worker.
-
-Abrir o endereço `workers.dev` apresentado pela Cloudflare e verificar:
-
-- `/` — página inicial
-- `/api/health` — deve indicar `database: true` e `media_storage: true`
-- `/admin/` — acesso protegido
-- `/classificacoes.html` — classificação
-- `/galeria.html` — galeria
-
-## 6. Trocar o domínio principal (só depois dos testes)
-
-Quando decidires substituir o site antigo:
-
-1. Confirmar que `telmopartilhas.pt` está ativo como zona na mesma conta Cloudflare.
-2. No Worker/site antigo, remover apenas a associação do hostname `telmopartilhas.pt`; não apagar o Worker, D1 nem R2 antigos.
-3. Em `wrangler.toml`, ativar `workers_dev = false` e descomentar o bloco `[[routes]]` com `pattern = "telmopartilhas.pt"` e `custom_domain = true`.
-4. Fazer commit e push para `main`.
-5. Confirmar Cloudflare Access em `/admin*` e `/api/admin/*`.
-
-## 7. Primeiro arranque operacional
-
-Depois de aceder ao painel, criar os pilotos, provas e inscrições. Para cada inscrição, atribuir um código de transponder. Criar uma sessão, iniciar a sessão e testar primeiro com entrada manual. Só depois ligar o decoder físico ao endpoint de ingestão.
-
-## Aviso de produção
-
-Esta versão não conhece o fabricante do decoder nem o regulamento específico da prova. A classificação implementada é provisória: em `laps_time`, mais voltas primeiro e menor tempo acumulado em igualdade; em `best_lap`, menor volta primeiro. Penalizações, joker lap, bandeiras, exclusões, mangas e progressão para finais podem exigir regras específicas adicionais.
+Não associar ainda `telmopartilhas.pt`. Primeiro validar público, D1 e R2.
+Na fase de produção, configurar Access para `websitreon@gmail.com` nos caminhos
+`/admin*` e `/api/admin/*`; depois migrar o hostname sem apagar recursos antigos.
