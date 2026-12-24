@@ -1,0 +1,18 @@
+{
+  "name": "telmo-partilhas-rallycross",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Plataforma nova de fotografia e gestão de Rallycross — Cloudflare Workers, D1 e R2.",
+  "scripts": {
+    "dev": "wrangler dev",
+    "check": "node scripts/check.mjs",
+    "deploy": "wrangler deploy",
+    "db:create": "wrangler d1 create telmo-partilhas-rx-db",
+    "db:migrate:local": "wrangler d1 migrations apply DB --local",
+    "db:migrate:remote": "wrangler d1 migrations apply DB --remote",
+    "r2:create": "wrangler r2 bucket create telmo-partilhas-rx-media"
+  },
+  "devDependencies": {
+    "wrangler": "^4.131.1"
+  }
+}
