@@ -54,6 +54,11 @@ async function verifyDriverSession(request, env) {
   return row || null;
 }
 async function requireAdmin(request, env) {
+  // A workers.dev preview host is directly reachable and does not, by itself,
+  // prove that Cloudflare Access authenticated the request. Keep admin APIs
+  // closed there; enable them only behind the protected custom domain.
+  const hostname = new URL(request.url).hostname.toLowerCase();
+  if (hostname.endsWith('.workers.dev')) return null;
   const email = String(request.headers.get('Cf-Access-Authenticated-User-Email') || '').trim().toLowerCase();
   const allow = csvEmails(env.ADMIN_EMAILS);
   return email && allow.includes(email) ? email : null;
