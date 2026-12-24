@@ -152,6 +152,13 @@ async function mediaResponse(request, env, mediaId) {
   return new Response(object.body, { headers });
 }
 
+// The first explicit publication creates the single-row settings table.
+async function readCover(env){
+  const exists=await env.DB.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='tp_home_cover'").first();
+  if(!exists)return null;
+  const row=await env.DB.prepare("SELECT content FROM tp_home_cover WHERE id=1").first();
+  return row ? JSON.parse(row.content) : null;
+}
 async function publicApi(request, env, url) {
   const path = url.pathname;
   if (path === '/api/public/home' && request.method === 'GET') {
@@ -161,7 +168,7 @@ async function publicApi(request, env, url) {
       env.DB.prepare(`SELECT id,title,caption,event_id,created_at FROM media WHERE is_public=1 AND content_type LIKE 'image/%' ORDER BY created_at DESC LIMIT 8`).all(),
       getLiveSnapshot(env)
     ]);
-    return json({ ok: true, events: events.results || [], gallery: gallery.results || [], live });
+    return json({ ok: true, events: events.results || [], gallery: gallery.results || [], live, cover: await readCover(env).catch(()=>null) });
   }
   if (path === '/api/public/drivers' && request.method === 'GET') {
     const rows = await env.DB.prepare(`SELECT id,name,car_number,category,team FROM drivers WHERE active=1 ORDER BY CAST(car_number AS INTEGER),name LIMIT 200`).all();
@@ -231,7 +238,7 @@ async function driverApi(request, env, url) {
     if (path === '/api/driver/summary' && request.method === 'GET') {
       const entries = await env.DB.prepare(`SELECT ee.id,ee.car_number,ee.category,e.id AS event_id,e.name AS event_name,e.start_date
         FROM event_entries ee JOIN events e ON e.id=ee.event_id WHERE ee.driver_id=? ORDER BY e.start_date DESC LIMIT 30`).bind(driver.driver_id).all();
-      const laps = await env.DB.prepare(`SELECT l.id,l.lap_number,l.lap_time_ms,l.passed_at,l.source,rs.name AS session_name,e.name AS event_name
+      const laps = await env.DB.prepare(`SELECT l.id,l.session_id,l.lap_number,l.lap_time_ms,l.passed_at,l.source,rs.name AS session_name,e.name AS event_name
         FROM laps l JOIN event_entries ee ON ee.id=l.entry_id JOIN race_sessions rs ON rs.id=l.session_id JOIN events e ON e.id=rs.event_id
         WHERE ee.driver_id=? AND l.valid=1 ORDER BY l.passed_at DESC LIMIT 100`).bind(driver.driver_id).all();
       const images = await env.DB.prepare("SELECT id,title FROM media WHERE driver_id=? AND content_type LIKE 'image/%' ORDER BY created_at DESC LIMIT 100").bind(driver.driver_id).all();
@@ -261,6 +268,28 @@ async function adminApi(request, env, url) {
   if (!actor) return json({ ok: false, error: 'Acesso administrativo não autorizado. Confirma o Cloudflare Access.' }, 403);
   if (!requireSameOrigin(request)) return json({ ok: false, error: 'Origem inválida.' }, 403);
 
+  if(path==='/api/admin/cover' && request.method==='POST'){
+    if(request.headers.get('Origin')!==url.origin || !request.headers.get('Content-Type')?.startsWith('application/json'))return json({ok:false,error:'Pedido inválido.'},403);
+    const input=await bodyJson(request);
+    const first=text(input.first,13),second=text(input.second,13),intro=text(input.intro,111);
+    const images=[input.image0,input.image1,input.image2];
+    if(!first||!second||!intro||first.length>12||second.length>12||intro.length>110||new Set(images).size!==3)
+      return json({ok:false,error:'Revê o texto e escolhe três fotografias diferentes.'},400);
+    const captions=[];
+    for(const id of images){
+      if(typeof id==='string' && /^rx[0-9]$/.test(id)){captions.push('');continue}
+      const item=typeof id==='string' && /^[a-f0-9-]{36}$/.test(id) && await env.DB.prepare('SELECT title FROM media WHERE id=? AND is_public=1').bind(id).first();
+      if(!item)return json({ok:false,error:'Escolhe apenas fotografias públicas.'},400);
+      captions.push(item.title||'Telmo Partilhas')
+    }
+    const content=JSON.stringify({first,second,intro,images,captions});
+    await env.DB.prepare('CREATE TABLE IF NOT EXISTS tp_home_cover (id INTEGER PRIMARY KEY CHECK(id=1), content TEXT NOT NULL)').run();
+    await env.DB.batch([
+      env.DB.prepare('INSERT INTO tp_home_cover(id,content) VALUES (1,?) ON CONFLICT(id) DO UPDATE SET content=excluded.content').bind(content),
+      env.DB.prepare("INSERT INTO audit_log(id,actor_email,action,entity,details,created_at) VALUES(?,?,'publish','cover',?,?)").bind(id(),actor,content,now())
+    ]);
+    return json({ok:true});
+  }
   if (path === '/api/admin/overview' && request.method === 'GET') {
     const [drivers, events, sessions, media, laps] = await Promise.all([
       env.DB.prepare('SELECT COUNT(*) c FROM drivers WHERE active=1').first(),

@@ -2,21 +2,21 @@
 <html lang="pt-PT"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Área de piloto · Telmo Partilhas</title><meta name="description" content="Área de piloto — fotografia de automobilismo, provas e tempos de rallycross em Portugal.">
-<link rel="canonical" href="https://telmopartilhas.pt/portal"><meta property="og:url" content="https://telmopartilhas.pt/portal"><meta property="og:locale" content="pt_PT"><meta property="og:title" content="Área de piloto · Telmo Partilhas"><meta property="og:image" content="https://telmopartilhas.pt/assets/rx/0.webp">
+<link rel="canonical" href="https://telmopartilhas.pt/portal"><meta property="og:url" content="https://telmopartilhas.pt/portal"><meta property="og:locale" content="pt_PT"><meta property="og:title" content="Área de piloto · Telmo Partilhas"><meta property="og:image" content="https://telmopartilhas.pt/assets/rx/8.webp">
 <meta property="og:type" content="website"><meta name="theme-color" content="#0a0c0e">
 <link rel="icon" href="/assets/icon.png"><link rel="preload" href="/assets/display.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/css/rx.css">
+<link rel="stylesheet" href="/css/rx.css?v=grid3">
 
 <meta name="robots" content="noindex">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"Telmo Partilhas","url":"https://telmopartilhas.pt/"}</script>
 </head><body data-page="portal">
 <a class="skip" href="#main">Saltar para o conteúdo</a>
 <header><div class="wrap bar">
-<a class="brand" href="/"><img alt="" src="/assets/mark.png">Telmo<span>Partilhas</span></a>
+<a class="brand" href="/"><img alt="" src="/assets/mark.png"><strong>Telmo<span>Partilhas</span></strong></a>
 <nav><a  href="/">Início</a><a  href="/galeria">Galeria</a><a  href="/calendario">Calendário</a><a  href="/classificacoes">Classificações</a><a  href="/pilotos">Pilotos</a><a  href="/reportagens">Reportagens</a><a  href="/servicos">Serviços</a></nav>
-<a href="/portal" class="button outline"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="7" r="4"/><path d="M4 22v-3a8 7 0 0116 0v3"/></svg> Área de piloto</a>
-<button id="menu" aria-label="Menu" aria-expanded="false">☰</button></div></header>
-<main id="main"><div class="wrap top"><div class="tag">Telmo Partilhas / Rallycross</div><h1>Área de piloto</h1></div>
+<div class="shortcuts"><button id="find" aria-label="Pesquisar no site"><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg></button><a href="/portal" class="button outline"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="7" r="4"/><path d="M4 22v-3a8 7 0 0116 0v3"/></svg> Área de piloto</a>
+<button id="menu" aria-label="Menu" aria-expanded="false">☰</button></div></div></header><dialog id="searchBox" aria-label="Pesquisa"><div class="head"><h2>Pesquisar</h2><button id="dismiss" aria-label="Fechar pesquisa">×</button></div><form action="/galeria"><input type="search" name="q" aria-label="Texto a pesquisar" placeholder="Fotografia, piloto, prova ou página" autofocus><button class="primary">Pesquisar na galeria →</button></form><div id="matches"></div></dialog>
+<main id="main"><div class="top" style="--art:url(/assets/rx/5.webp)"><div class="wrap"><div class="tag"><a href="/">Início</a> / Telmo Partilhas</div><h1>Área de piloto</h1></div></div>
 <div id="content" class="wrap"><section class="portal-wrap">
   <div id="portal-login" class="panel">
     <div class="eyebrow">ACESSO RESERVADO</div>
@@ -38,7 +38,7 @@
           required
           minlength="8"
           placeholder="A tua palavra-passe" /></label
-      ><button class="primary" type="submit">ENTRAR ↗</button>
+      ><button class="primary" type="submit">ENTRAR →</button>
       <p class="form-status" id="login-status" role="status"></p>
     </form>
   </div>
@@ -60,12 +60,16 @@
     <div id="driver-entries" class="portal-list"></div>
     <div class="section-head sub-head">
       <div>
-        <p class="eyebrow">TELEMETRIA SIMPLES</p>
+        <p class="eyebrow">TEMPOS POR SESSÃO</p>
         <h2>ÚLTIMAS <em>PASSAGENS</em></h2>
       </div>
     </div>
-    <p id="personal-best"></p><div id="driver-laps" class="scroll"></div>
-    <h2>As minhas fotografias</h2><div class="grid" id="my-images"></div><form id="change-password" class="change-password">
+    <div id="analysis"></div>
+    <p id="personal-best"></p>
+    <div id="driver-laps" class="scroll"></div>
+    <h2>As minhas fotografias</h2>
+    <div class="grid" id="my-images"></div>
+    <form id="change-password" class="change-password">
       <h3>ALTERAR PALAVRA-PASSE</h3>
       <div class="form-row">
         <input
@@ -81,11 +85,11 @@
           placeholder="Nova palavra-passe (10+ caracteres)"
         />
       </div>
-      <button class="btn btn-outline" type="submit">ATUALIZAR ↗</button>
+      <button class="btn btn-outline" type="submit">ATUALIZAR →</button>
       <p class="form-status" id="password-status"></p>
     </form>
   </div>
 </section>
 </div></main>
-<footer><div class="wrap"><b>© Telmo Partilhas · 2026</b><a rel="noopener noreferrer" target="_blank" href="https://www.instagram.com/telmo_partilhas_rx/">Instagram ↗</a><a rel="noopener noreferrer" target="_blank" href="https://www.facebook.com/TelmoPartilhasRX/">Facebook ↗</a><a href="/servicos#contacto">Contacto</a><a href="/privacidade">Privacidade</a><a href="/cookies">Cookies</a><a href="/termos">Termos</a></div></footer>
-<script type="module" src="/js/site.js?v=rx1"></script><script defer src="/js/portal.js?v=rx2"></script></body></html>
+<footer><div class="wrap"><img src="/assets/mark.png" alt="" width="50"><b>© Telmo Partilhas · 2026</b><a rel="noopener noreferrer" target="_blank" href="https://www.instagram.com/telmo_partilhas_rx/">Instagram →</a><a rel="noopener noreferrer" target="_blank" href="https://www.facebook.com/TelmoPartilhasRX/">Facebook →</a><a href="/servicos#contacto">Contacto</a><a href="/privacidade">Privacidade</a><a href="/cookies">Cookies</a><a href="/termos">Termos</a><a href="/admin/">Administração →</a></div></footer>
+<script type="module" src="/js/site.js?v=grid3"></script><script defer src="/js/portal.js?v=rx2"></script></body></html>
