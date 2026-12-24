@@ -1,105 +1,96 @@
-# Publicação — usando o GitHub existente
+# Publicação — usar o Worker existente telmopartilhas
 
-Este projeto é novo, mas usa o repositório GitHub existente `websitreon/telmopartilhas`. Não criar outro repositório. O procedimento substitui os ficheiros do site antigo por esta aplicação nova, mantendo o repositório.
+O projeto novo usa o repositório existente websitreon/telmopartilhas e
+substituirá o código do Worker Cloudflare existente telmopartilhas.
+Não criar outro repositório nem outro Worker.
 
-## 0. Substituir os ficheiros no mesmo repositório
+## Recursos existentes que serão mantidos
 
-1. Abrir `https://github.com/websitreon/telmopartilhas` e clonar com GitHub Desktop.
-2. Criar uma branch local `rebuild/rallycross-from-zero`.
-3. Extrair o ZIP e copiar o conteúdo da pasta `telmo-partilhas-rallycross/` para a raiz da pasta local clonada. Copiar o conteúdo, não criar uma pasta aninhada.
-4. Substituir ficheiros com o mesmo nome e remover os ficheiros antigos que não pertencem ao projeto novo. Manter a pasta oculta `.git`.
-5. Fazer commit e Push origin. Abrir Pull Request para `main`.
-6. O workflow executa `npm run check` no Pull Request. Só faz deploy quando o PR for integrado em `main`.
+- Worker: telmopartilhas
+- Domínio e rotas: os que já estão associados ao Worker no Cloudflare Dashboard
+- GitHub: websitreon/telmopartilhas
+- Branch de trabalho: rebuild/telmopartilhas
 
-O domínio antigo continua no Worker anterior até à troca final. Para garantir um teste isolado, o Worker novo chama-se `telmo-partilhas-rallycross` e começa apenas em `workers.dev`.
+## Recursos novos independentes
 
-## 1. Criar recursos Cloudflare novos
+- D1: telmo-partilhas-rx-db
+- D1 ID: a1c448c5-903d-4fbd-a488-26a9f622f24b
+- R2: telmo-partilhas-rx-media
 
-Na pasta do projeto, autenticar Wrangler: 
+Não usar nem apagar a base de dados/bucket antigos.
 
-```bash
-npm install
-npx wrangler login
-npx wrangler whoami
-```
+## Configuração Wrangler
 
-Criar uma D1 independente:
+O wrangler.toml tem de conter:
+- name = telmopartilhas — tem de coincidir exatamente com o Worker já ligado
+  aos Builds no Dashboard.
+- Binding D1 DB para a D1 nova acima.
+- Binding R2 MEDIA para o bucket novo acima.
+- workers_dev = false e sem bloco routes, para manter domínios e rotas
+  sob gestão do Cloudflare Dashboard.
 
-```bash
-npx wrangler d1 create telmo-partilhas-rx-db
-```
+A Cloudflare exige que o nome do Worker no Dashboard coincida com o campo
+name do Wrangler; divergências fazem o build falhar. Se o Wrangler declarar
+rotas, elas passam a controlar as rotas do Worker. Por isso, neste projeto,
+mantemos as rotas existentes geridas no Dashboard.
 
-Copiar o `database_id` devolvido e substituir `REPLACE_WITH_NEW_D1_DATABASE_ID` em `wrangler.toml`. Manter `database_name = "telmo-partilhas-rx-db"`.
+## Workers Builds do Worker existente
 
-Criar um bucket R2 independente:
+Em Cloudflare → Workers & Pages → telmopartilhas → Settings → Build:
+1. Confirmar Git repository: websitreon/telmopartilhas.
+2. Production branch: main.
+3. Build command: npm run check.
+4. Deploy command: npx wrangler deploy.
+5. Ativar Preview Builds para branches que não sejam main.
 
-```bash
-npx wrangler r2 bucket create telmo-partilhas-rx-media
-```
+A branch rebuild/telmopartilhas deve gerar uma Preview quando receber commits.
+A Preview não promove a versão de produção. Testar a Preview antes de integrar
+a branch em main. Quando o PR for integrado em main, o build de produção
+atualiza o Worker existente telmopartilhas, que continua a servir o domínio
+já configurado.
 
-Aplicar a migração à D1 nova:
+Não alterar o nome do Worker para telmopartilhas-preview nem criar um Worker
+adicional.
 
-```bash
-npx wrangler d1 migrations apply DB --remote
-```
+## Verificação após build
 
-A migração cria as tabelas próprias da aplicação: `drivers`, `driver_sessions`, `events`, `event_entries`, `race_sessions`, `laps`, `timing_state`, `timing_ingest_log`, `media` e `audit_log`. Não aplicar esta migração à D1 antiga.
+Na Preview, verificar:
+- / — homepage
+- /api/health — database: true e media_storage: true
+- /pilotos.html — diretório público
+- /classificacoes.html — classificações
+- /galeria.html — galeria
 
-## 2. Configurar segredos no GitHub
+A administração fica bloqueada em workers.dev. Antes da produção, confirmar
+Cloudflare Access para /admin* e /api/admin/*, Allow apenas para
+websitreon@gmail.com.
 
-Em `GitHub → websitreon/telmopartilhas → Settings → Secrets and variables → Actions`, criar:
+## Secret de cronometragem
 
-- `CLOUDFLARE_ACCOUNT_ID`
-- `CLOUDFLARE_API_TOKEN`
-
-O token deve ter permissão de edição de Workers na conta certa. Não colocar o token em ficheiros, commits ou mensagens.
-
-## 3. Segredos Cloudflare
-
-Definir o token de cronometragem:
-
-```bash
+Na configuração do Worker, executar:
 npx wrangler secret put TIMING_INGEST_TOKEN
-```
+Introduzir uma string longa, aleatória e privada. Não colocar esse valor no
+GitHub nem em mensagens.
 
-`ADMIN_EMAILS` já está declarado em `wrangler.toml` com `websitreon@gmail.com`. O `TIMING_MIN_LAP_MS` predefinido é 8000 ms.
+## Troca para produção
 
-## 4. Proteger o painel com Cloudflare Access
+Só depois de testar e proteger a administração:
+1. Confirmar a aplicação Access e a política Allow para o email autorizado.
+2. Confirmar a nova D1/R2 e o health endpoint.
+3. Integrar rebuild/telmopartilhas em main.
+4. Confirmar que o Cloudflare Workers Build de produção terminou com sucesso.
+5. Confirmar https://telmopartilhas.pt e as restantes rotas existentes.
 
-Antes de abrir o painel a utilizadores, criar aplicações Self-hosted no Cloudflare Zero Trust → Access → Applications:
+O Worker, domínio e rotas não são recriados. Apenas o código ativo do Worker
+existente é atualizado. A D1/R2 antigas permanecem intactas, mas o código novo
+usa exclusivamente os recursos novos.
 
-1. Hostname `telmopartilhas.pt`, caminho `/admin*`.
-2. Hostname `telmopartilhas.pt`, caminho `/api/admin/*`.
-3. Política Allow com o email `websitreon@gmail.com`, sem políticas públicas/BYPASS.
+## Cronometragem
 
-Para o ambiente temporário `workers.dev`, usar também as regras de Access compatíveis com o hostname de staging, ou manter o painel indisponível publicamente até configurar a política.
+Endpoint: POST /api/timing/pass, com
+Authorization: Bearer <TIMING_INGEST_TOKEN> e payload JSON contendo
+pass_id, session_id, transponder_code e passed_at.
 
-## 5. Primeiro deploy de teste
-
-A configuração inicial mantém `workers_dev = true` e o bloco de domínio desativado. Depois de criar a D1/R2, preencher o ID D1, aplicar a migração e adicionar os secrets, integrar o PR em `main`. O GitHub Actions valida e publica o novo Worker.
-
-Abrir o endereço `workers.dev` apresentado pela Cloudflare e verificar:
-
-- `/` — página inicial
-- `/api/health` — deve indicar `database: true` e `media_storage: true`
-- `/admin/` — acesso protegido
-- `/classificacoes.html` — classificação
-- `/galeria.html` — galeria
-
-## 6. Trocar o domínio principal (só depois dos testes)
-
-Quando decidires substituir o site antigo:
-
-1. Confirmar que `telmopartilhas.pt` está ativo como zona na mesma conta Cloudflare.
-2. No Worker/site antigo, remover apenas a associação do hostname `telmopartilhas.pt`; não apagar o Worker, D1 nem R2 antigos.
-3. Em `wrangler.toml`, ativar `workers_dev = false` e descomentar o bloco `[[routes]]` com `pattern = "telmopartilhas.pt"` e `custom_domain = true`.
-4. Fazer commit e push para `main`.
-5. Confirmar Cloudflare Access em `/admin*` e `/api/admin/*`.
-
-## 7. Primeiro arranque operacional
-
-Depois de aceder ao painel, criar os pilotos, provas e inscrições. Para cada inscrição, atribuir um código de transponder. Criar uma sessão, iniciar a sessão e testar primeiro com entrada manual. Só depois ligar o decoder físico ao endpoint de ingestão.
-
-## Aviso de produção
-
-Esta versão não conhece o fabricante do decoder nem o regulamento específico da prova. A classificação implementada é provisória: em `laps_time`, mais voltas primeiro e menor tempo acumulado em igualdade; em `best_lap`, menor volta primeiro. Penalizações, joker lap, bandeiras, exclusões, mangas e progressão para finais podem exigir regras específicas adicionais.
+A integração com o decoder físico depende do fabricante/protocolo utilizado
+pela organização. As classificações calculadas são provisórias até confirmação
+da direção de prova.
