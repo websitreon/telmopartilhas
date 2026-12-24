@@ -3,6 +3,11 @@ main = "cloudflare/worker.js"
 compatibility_date = "2026-09-12"
 workers_dev = true
 
+# Domínio público principal. O domínio tem de estar ativo na mesma conta Cloudflare.
+[[routes]]
+pattern = "telmopartilhas.pt"
+custom_domain = true
+
 [assets]
 directory = "./public"
 binding = "ASSETS"
