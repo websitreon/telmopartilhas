@@ -1,10 +1,11 @@
-name = "telmopartilhas-preview"
+name = "telmopartilhas"
 main = "src/worker.js"
 compatibility_date = "2026-12-24"
 
-# Ambiente temporário de testes. O repositório GitHub continua a ser
-# websitreon/telmopartilhas. O Worker de produção/domínio permanece intacto.
-workers_dev = true
+# Este projeto substitui o código do Worker EXISTENTE telmopartilhas.
+# Domínios e rotas continuam geridos no Cloudflare Dashboard.
+workers_dev = false
+keep_vars = true
 
 [assets]
 directory = "./public"
