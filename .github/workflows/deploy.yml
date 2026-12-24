@@ -1,6 +1,9 @@
-name: Deploy Telmo Partilhas
+name: Validate and deploy Telmo Partilhas
 
 on:
+  pull_request:
+    branches:
+      - main
   push:
     branches:
       - main
@@ -10,14 +13,14 @@ permissions:
   contents: read
 
 concurrency:
-  group: telmopartilhas-production
+  group: telmopartilhas-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  deploy:
-    name: Validate and deploy Worker
+  validate:
+    name: Validate application
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 20
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -32,6 +35,16 @@ jobs:
 
       - name: Validate application
         run: npm run check
+
+  deploy:
+    name: Deploy Worker
+    needs: validate
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
       - name: Deploy to Cloudflare Workers
         uses: cloudflare/wrangler-action@v4
