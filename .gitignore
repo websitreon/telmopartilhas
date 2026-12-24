@@ -7,3 +7,4 @@ node_modules
 *.sqlite*
 backup/
 dist/
+wrangler.stage.toml
