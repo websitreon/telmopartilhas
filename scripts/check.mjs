@@ -5,6 +5,7 @@ const files = [
   'src/worker.js',
   'public/js/site.js',
   'public/js/results.js',
+  'public/js/tracks.js',
   'public/js/portal.js',
   'public/js/admin.js'
 ];

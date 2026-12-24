@@ -1,3 +1,4 @@
+import { tracks, circuits, races27 } from "./tracks.js";
 import { schedule, indexResults, results } from "./results.js";
 const $ = (s) => document.querySelector(s),
   root = $("#content"),
@@ -443,6 +444,7 @@ async function home() {
           "/galeria",
         )
       : "") +
+    section("Ralicross 2027", races27(3), "/calendario", "Ver calendário") +
     section("Resultados 2026", schedule(3), "/classificacoes?prova=") +
     (events.length
       ? section("Provas", agenda(events.slice(0, 3)), "/calendario")
@@ -546,16 +548,31 @@ async function start() {
   if (page === "index") return home();
   if (page === "galeria") return gallery();
   if (page === "calendario") {
-    const { events } = await api("public/events");
-    const start = events
+    const { events } = await api("public/events").catch(() => ({
+      events: null,
+    }));
+
+    const start = (events || [])
       .filter((e) => ["upcoming", "live"].includes(e.status))
       .sort((a, b) => a.start_date.localeCompare(b.start_date));
-    const past = events.filter((e) => !start.includes(e));
+    const past = (events || []).filter((e) => !start.includes(e));
     root.innerHTML =
+      (!events
+        ? '<p role="status">Não foi possível carregar as provas adicionais.</p>'
+        : "") +
       (start.length ? section("Em calendário", agenda(start)) : "") +
+      section(
+        "Ralicross 2027",
+        races27(),
+        "https://www.fpak.pt/calendario?term_node_tid_depth=14",
+        "Calendário FPAK",
+      ) +
+      section("Pistas de 2027", circuits()) +
       (past.length ? section("Arquivo", agenda(past)) : "") +
       section("Resultados 2026", schedule(), "/classificacoes?prova=");
   }
+  if (page === "calendario" && location.hash.startsWith("#pista-"))
+    document.getElementById(location.hash.slice(1))?.focus();
   if (page === "classificacoes") return timing();
   if (page === "pilotos") {
     const { drivers } = await api("public/drivers");
@@ -611,6 +628,8 @@ const sources = Array.from(
 ).map((a) => [a.textContent, a.getAttribute("href"), "Página"]);
 for (const photo of archive)
   sources.push([photo.title, "/galeria?photo=" + photo.id, photo.album]);
+for (const [id, [name]] of Object.entries(tracks))
+  sources.push([name, "/calendario#pista-" + id, "Pista 2027"]);
 indexResults(sources);
 function suggest() {
   const match = sources

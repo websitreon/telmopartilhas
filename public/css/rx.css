@@ -1282,3 +1282,72 @@ output {
     font-size: 13px;
   }
 }
+.rx-rounds article {
+  display: grid;
+  grid-template-columns: minmax(155px, 18%) 1fr auto auto;
+  gap: 26px;
+  align-items: center;
+  border-top: 1px solid var(--line);
+  padding: 20px 0;
+}
+.rx-rounds h3 {
+  margin: 0 0 4px;
+  font-size: clamp(23px, 2.1vw, 32px);
+}
+.rx-rounds small,
+.rx-tracks dt {
+  color: var(--dim);
+}
+.rx-rounds a,
+.rx-tracks a {
+  font-size: 14px;
+  font-weight: bold;
+}
+.rx-rounds a:hover,
+.rx-tracks a:hover {
+  text-decoration: underline;
+}
+.rx-tracks {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 315px), 1fr));
+  gap: 18px;
+}
+.rx-tracks article {
+  scroll-margin-top: 115px;
+}
+.rx-tracks article:target {
+  border-color: var(--a);
+}
+.rx-tracks dl div,
+.rx-surface {
+  display: flex;
+  justify-content: space-between;
+  font-size: 14px;
+  gap: 8px;
+}
+.rx-surface {
+  color: var(--a);
+  font-weight: bold;
+}
+.rx-surface span + span {
+  color: var(--o);
+}
+.rx-tracks dl div {
+  border-top: 1px solid var(--line);
+  padding: 9px 0;
+}
+.rx-tracks dd {
+  margin: 0;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 760px) {
+  .rx-rounds article {
+    grid-template-columns: 1fr auto;
+    gap: 10px;
+  }
+  .rx-rounds article > div,
+  .rx-rounds .label {
+    grid-column: 1/-1;
+  }
+}

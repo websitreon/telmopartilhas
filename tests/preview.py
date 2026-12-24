@@ -19,6 +19,16 @@ with sync_playwright() as pw:
  for width in [320,390,768,1440]:
   a.set_viewport_size(dict(width=width,height=890))
   a.goto(url+'calendario')
+  expect(a.locator('.rx-rounds article')).to_have_count(6)
+  expect(a.locator('.rx-tracks article')).to_have_count(5)
+  expect(a.locator('#pista-macao')).to_contain_text('Data por confirmar')
+  expect(a.locator('.rx-tracks a[href^="https://www.google.com/maps"]')).to_have_count(5)
+  assert a.evaluate('document.documentElement.scrollWidth<=innerWidth'),width
+  a.locator('.rx-rounds a').first.click()
+  assert a.url.endswith('#pista-lousada')
+  a.goto(url+'calendario#pista-sever')
+  expect(a.locator('#pista-sever')).to_be_focused()
+  print('Pistas 2027 OK',width)
   expect(a.locator('.season-list a')).to_have_count(8)
   a.locator('.season-list a').last.click()
   expect(a.locator('.finals article')).to_have_count(7)
