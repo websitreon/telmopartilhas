@@ -233,8 +233,9 @@ async function driverApi(request, env, url) {
         FROM event_entries ee JOIN events e ON e.id=ee.event_id WHERE ee.driver_id=? ORDER BY e.start_date DESC LIMIT 30`).bind(driver.driver_id).all();
       const laps = await env.DB.prepare(`SELECT l.id,l.lap_number,l.lap_time_ms,l.passed_at,l.source,rs.name AS session_name,e.name AS event_name
         FROM laps l JOIN event_entries ee ON ee.id=l.entry_id JOIN race_sessions rs ON rs.id=l.session_id JOIN events e ON e.id=rs.event_id
-        WHERE ee.driver_id=? ORDER BY l.passed_at DESC LIMIT 100`).bind(driver.driver_id).all();
-      return json({ ok: true, entries: entries.results || [], laps: laps.results || [] });
+        WHERE ee.driver_id=? AND l.valid=1 ORDER BY l.passed_at DESC LIMIT 100`).bind(driver.driver_id).all();
+      const images = await env.DB.prepare("SELECT id,title FROM media WHERE driver_id=? AND content_type LIKE 'image/%' ORDER BY created_at DESC LIMIT 100").bind(driver.driver_id).all();
+      return json({ ok: true, entries: entries.results || [], laps: laps.results || [], images: images.results || [] });
     }
     if (path === '/api/driver/password' && request.method === 'POST') {
       if (!requireSameOrigin(request)) return json({ ok: false }, 403);
@@ -374,11 +375,15 @@ async function adminApi(request, env, url) {
     if (!['image/jpeg','image/png','image/webp'].includes(mime) || file.size > MAX_UPLOAD_BYTES) return json({ ok: false, error: 'Aceita JPG, PNG ou WEBP até 15 MB.' }, 415);
     // Privacy is opt-in: an absent/unchecked checkbox means private.
     const isPublic = ['on', 'true', '1'].includes(String(form.get('is_public') || '').toLowerCase());
+    for (const [field,table] of [['driver_id','drivers'],['event_id','events']]) {
+      const ref=text(form.get(field),80);
+      if(ref && !await env.DB.prepare('SELECT id FROM '+table+' WHERE id=?').bind(ref).first()) return json({ok:false,error:'Associação inválida.'},400);
+    }
     const mediaId = id(), ext = mime === 'image/jpeg' ? 'jpg' : mime.split('/')[1];
     const key = `gallery/${new Date().toISOString().slice(0,10)}/${mediaId}.${ext}`;
-    await env.MEDIA.put(key, file.stream(), { httpMetadata: { contentType: mime, cacheControl: 'public, max-age=86400' } });
-    await env.DB.prepare(`INSERT INTO media(id,object_key,filename,content_type,size_bytes,title,caption,event_id,driver_id,is_public,created_at)
-      VALUES(?,?,?,?,?,?,?,?,?,?,?)`).bind(mediaId, key, text(file.name, 240), mime, file.size, text(form.get('title'), 180), text(form.get('caption'), 500), text(form.get('event_id'), 80) || null, text(form.get('driver_id'), 80) || null, isPublic ? 1 : 0, now()).run();
+    await env.MEDIA.put(key, file.stream(), { httpMetadata: { contentType: mime, cacheControl: isPublic?'public, max-age=86400':'private, no-store' } });
+    try { await env.DB.prepare(`INSERT INTO media(id,object_key,filename,content_type,size_bytes,title,caption,event_id,driver_id,is_public,created_at)
+      VALUES(?,?,?,?,?,?,?,?,?,?,?)`).bind(mediaId, key, text(file.name, 240), mime, file.size, text(form.get('title'), 180), text(form.get('caption'), 500), text(form.get('event_id'), 80) || null, text(form.get('driver_id'), 80) || null, isPublic ? 1 : 0, now()).run(); } catch(error) { await env.MEDIA.delete(key); throw error; }
     await audit(env, actor, 'upload', 'media', mediaId, file.name);
     return json({ ok: true, media: { id: mediaId, url: `/api/media/${mediaId}`, title: text(form.get('title'), 180), is_public: isPublic } }, 201);
   }

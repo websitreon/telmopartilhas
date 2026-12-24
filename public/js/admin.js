@@ -26,17 +26,36 @@
     const eventOptions='<option value="">Escolher prova</option>'+cache.events.map(e=>`<option value="${esc(e.id)}">${esc(e.name)}</option>`).join('');
     ['#session-event','#entry-event','#media-event'].forEach(sel=>$(sel).innerHTML=sel==='#media-event'?'<option value="">Sem prova associada</option>'+cache.events.map(e=>`<option value="${esc(e.id)}">${esc(e.name)}</option>`).join(''):eventOptions);
     $('#entry-driver').innerHTML='<option value="">Escolher piloto</option>'+cache.drivers.filter(d=>d.active).map(d=>`<option value="${esc(d.id)}">${esc(d.car_number)} · ${esc(d.name)}</option>`).join('');
+    $('#media-driver').innerHTML=$('#entry-driver').innerHTML.replace('Escolher piloto','Sem piloto associado');
     $('#live-session').innerHTML='<option value="">Escolher sessão</option>'+cache.sessions.filter(s=>s.status==='live').map(s=>`<option value="${esc(s.id)}">${esc(s.event_name)} · ${esc(s.name)}</option>`).join('');
   }
-  $('#driver-form').addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(e.currentTarget),data=Object.fromEntries(f.entries());formStatus('#driver-status','A criar piloto...');try{await json('/api/admin/drivers',data);e.currentTarget.reset();formStatus('#driver-status','Conta criada com sucesso.');await refresh();}catch(err){formStatus('#driver-status',err.message,true);}});
-  $('#event-form').addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(e.currentTarget),data=Object.fromEntries(f.entries());if(data.start_date)data.start_date=new Date(data.start_date).toISOString();if(data.end_date)data.end_date=new Date(data.end_date).toISOString();formStatus('#event-status','A criar prova...');try{await json('/api/admin/events',data);e.currentTarget.reset();formStatus('#event-status','Prova criada.');await refresh();}catch(err){formStatus('#event-status',err.message,true);}});
-  $('#session-form').addEventListener('submit',async e=>{e.preventDefault();const data=Object.fromEntries(new FormData(e.currentTarget).entries());formStatus('#session-status','A criar sessão...');try{await json('/api/admin/sessions',data);e.currentTarget.reset();formStatus('#session-status','Sessão criada.');await refresh();}catch(err){formStatus('#session-status',err.message,true);}});
+  $('#driver-form').addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(e.currentTarget),data=Object.fromEntries(f.entries());formStatus('#driver-status','A criar piloto...');try{await json('/api/admin/drivers',data);e.target.reset();formStatus('#driver-status','Conta criada com sucesso.');await refresh();}catch(err){formStatus('#driver-status',err.message,true);}});
+  $('#event-form').addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(e.currentTarget),data=Object.fromEntries(f.entries());if(data.start_date)data.start_date=new Date(data.start_date).toISOString();if(data.end_date)data.end_date=new Date(data.end_date).toISOString();formStatus('#event-status','A criar prova...');try{await json('/api/admin/events',data);e.target.reset();formStatus('#event-status','Prova criada.');await refresh();}catch(err){formStatus('#event-status',err.message,true);}});
+  $('#session-form').addEventListener('submit',async e=>{e.preventDefault();const data=Object.fromEntries(new FormData(e.currentTarget).entries());formStatus('#session-status','A criar sessão...');try{await json('/api/admin/sessions',data);e.target.reset();formStatus('#session-status','Sessão criada.');await refresh();}catch(err){formStatus('#session-status',err.message,true);}});
   $('#entry-form').addEventListener('submit',async e=>{e.preventDefault();const data=Object.fromEntries(new FormData(e.currentTarget).entries());formStatus('#entry-status','A guardar inscrição...');try{await json('/api/admin/entries',data);formStatus('#entry-status','Inscrição criada e transponder associado.');await refresh();}catch(err){formStatus('#entry-status',err.message,true);}});
   $('#session-event').addEventListener('change',async e=>{const target=$('#entries-list');if(!e.target.value){target.innerHTML='';return;}try{const data=await api(`/api/admin/entries?event=${encodeURIComponent(e.target.value)}`);target.innerHTML=data.entries.map(x=>`<div class="list-row"><span><b>${esc(x.car_number)} · ${esc(x.driver_name)}</b><small>${esc(x.transponder_code||'Sem transponder')}</small></span><i>${esc(x.category)}</i></div>`).join('')||'<p class="list-empty">Sem inscrições nesta prova.</p>';}catch(err){target.textContent=err.message;}});
   $('#entry-event').addEventListener('change',async e=>{try{const d=await api(`/api/admin/entries?event=${encodeURIComponent(e.target.value)}`);$('#entries-list').innerHTML=d.entries.map(x=>`<div class="list-row"><span><b>${esc(x.car_number)} · ${esc(x.driver_name)}</b><small>${esc(x.transponder_code||'Sem transponder')}</small></span></div>`).join('')||'<p class="list-empty">Sem inscrições nesta prova.</p>';}catch{}});
   $('#live-session').addEventListener('change',async e=>{const select=$('#lap-entry');select.innerHTML='<option value="">A carregar...</option>';try{const s=cache.sessions.find(x=>x.id===e.target.value);if(!s){select.innerHTML='<option value="">Seleciona primeiro a sessão</option>';return;}const d=await api(`/api/admin/entries?event=${encodeURIComponent(s.event_id)}`);select.innerHTML='<option value="">Selecionar piloto</option>'+d.entries.map(x=>`<option value="${esc(x.id)}">${esc(x.car_number)} · ${esc(x.driver_name)}</option>`).join('');}catch(err){select.innerHTML=`<option value="">${esc(err.message)}</option>`;}});
   $('#manual-lap-form').addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(e.currentTarget),seconds=Number(f.get('lap_seconds'));formStatus('#lap-status','A registar volta...');try{await json('/api/admin/timing/manual-lap',{session_id:f.get('session_id'),entry_id:f.get('entry_id'),lap_time_ms:Math.round(seconds*1000),note:f.get('note')});formStatus('#lap-status','Volta guardada. A classificação pública será atualizada.');await refresh();}catch(err){formStatus('#lap-status',err.message,true);}});
-  $('#media-form').addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(e.currentTarget);formStatus('#media-status','A carregar fotografia para R2...');try{const r=await api('/api/admin/media',{method:'POST',body:f});formStatus('#media-status',r.media.is_public?`Fotografia publicada na galeria. ID: ${r.media.id}`:`Fotografia guardada como privada no R2. ID: ${r.media.id}`);e.currentTarget.reset();await refresh();}catch(err){formStatus('#media-status',err.message,true);}});
+  $('#media-form').addEventListener('submit',async e=>{
+    e.preventDefault();
+    const form=e.currentTarget, data=new FormData(form), files=data.getAll('file'), btn=form.querySelector('button');
+    if(btn.disabled)return;
+    const failed=[];
+    btn.disabled=true;
+    try{
+      for(const [i,file] of files.entries()){
+        formStatus('#media-status', 'A carregar '+(i+1)+' de '+files.length+'…');
+        data.set('file',file);
+        try{await api('/api/admin/media',{method:'POST',body:data})}
+        catch(error){failed.push(file.name+' — '+error.message)}
+      }
+      const visibility=data.has('is_public')?'Públicas':'Privadas';
+      form.reset();
+      await refresh();
+      formStatus('#media-status', visibility+' · '+(files.length-failed.length)+' de '+files.length+' guardadas. '+failed.join(' / '),!!failed.length);
+    }finally{btn.disabled=false}
+  });
   document.querySelectorAll('[data-year]').forEach(x=>x.textContent=new Date().getFullYear());
   refresh();
 })();

@@ -149,6 +149,6 @@ ${["404", "portal"].includes(key) ? '<meta name="robots" content="noindex">' : "
     }
 <div id="content" class="wrap">${copy[key] || '<p role="status">A carregar…</p>'}</div></main>
 <footer><div class="wrap"><b>© Telmo Partilhas · ${new Date().getFullYear()}</b>${social}<a href="/servicos#contacto">Contacto</a><a href="/privacidade">Privacidade</a><a href="/cookies">Cookies</a><a href="/termos">Termos</a></div></footer>
-<script type="module" src="/js/site.js?v=rx1"></script>${key === "portal" ? '<script defer src="/js/portal.js"></script>' : ""}</body></html>`,
+<script type="module" src="/js/site.js?v=rx1"></script>${key === "portal" ? '<script defer src="/js/portal.js?v=rx2"></script>' : ""}</body></html>`,
   );
 }

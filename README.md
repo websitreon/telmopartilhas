@@ -1,8 +1,29 @@
-# Telmo Partilhas — plataforma Rallycross nova
+# Telmo Partilhas · Edição RX
 
-Aplicação nova, criada de raiz, no repositório GitHub existente
-websitreon/telmopartilhas. Não reutiliza código, conteúdo, esquema SQL nem
-dados da aplicação anterior.
+Versão compatível com a migração 0001 existente. Não requer uma nova base, importação de ficheiros nem migrações em produção. O ramo de desenvolvimento teste/plataforma-rx tem outro esquema e deve ser avaliado separadamente.
+
+## Publicação
+
+1. Rever a pré-visualização do ramo rx, com leitura dos dados públicos e encaminhamento da área de piloto para o domínio oficial.
+2. Confirmar no Cloudflare Access as políticas de proteção de /admin e /api/admin/* no domínio e limitar a lista ADMIN_EMAILS. Esta versão depende da autenticação do Access nesses percursos. Não usar a pré-visualização como painel.
+3. Integrar o pedido de alteração em main. Confirmar o resultado de Workers Builds e testar a navegação em https://telmopartilhas.pt/. Validar login e saída com uma conta de teste autorizada.
+4. Se houver regressão, em Workers & Pages → telmopartilhas → Deployments repor a versão de produção anterior e reverter a integração no GitHub. Este lançamento não altera o esquema.
+
+## Fotografia
+
+As dez fotografias de portefólio e o logótipo estão em public/assets. A galeria acrescenta os 100 carregamentos públicos mais recentes. Para associar imagens ao piloto, escolher a conta no painel e manter desmarcada a publicação pública. Cada ficheiro é enviado separadamente. Conferir os nomes indicados em caso de falha antes de repetir. As favoritas pertencem à sessão do separador. Os pedidos de fotografias são copiados pelo visitante para enviar no Instagram ou Facebook.
+
+## Validação
+
+Com Node e as dependências instaladas, executar npm run check e npx wrangler deploy --dry-run. Para regenerar as páginas a partir dos modelos, executar node scripts/pages.mjs. Para os testes de interface, usar uma base local descartável, Python com Playwright e Chromium. Nunca aplicar tests/prova.sql à base remota.
+
+```sh
+npx wrangler d1 execute DB --local --file=migrations/0001_initial.sql
+npx wrangler d1 execute DB --local --file=tests/prova.sql
+npx wrangler dev --local --port 8787
+# Em outro terminal de teste
+python tests/public.py
+```
 
 ## O que inclui
 

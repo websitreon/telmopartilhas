@@ -7,6 +7,8 @@
     const [me,data]=await Promise.all([api('/api/driver/me'),api('/api/driver/summary')]);
     $('#portal-login').classList.add('hidden');$('#portal-dashboard').classList.remove('hidden');
     $('#driver-name').textContent=me.driver.name;$('#driver-meta').textContent=[me.driver.car_number ? `Nº ${me.driver.car_number}` : '',me.driver.category,me.driver.team].filter(Boolean).join(' · ');
+    $('#my-images').innerHTML=(data.images||[]).map(x=>`<a class="photo" href="/api/media/${encodeURIComponent(x.id)}" target="_blank" rel="noopener"><img loading="lazy" src="/api/media/${encodeURIComponent(x.id)}" alt="${esc(x.title||'Fotografia do piloto')}"></a>`).join('')||'<p>Sem fotografias associadas.</p>';
+    $('#personal-best').textContent=data.laps.length?'Melhor volta nas últimas '+data.laps.length+' passagens válidas · '+ms(Math.min(...data.laps.map(l=>l.lap_time_ms))):'';
     $('#driver-entries').innerHTML=data.entries.length?data.entries.map(x=>`<article class="portal-event"><b>${esc(x.event_name)}</b><small>${esc(x.car_number)} · ${esc(x.category)} · ${new Date(x.start_date).toLocaleDateString('pt-PT')}</small></article>`).join(''):'<div class="empty-state">Ainda não tens inscrições em provas.</div>';
     $('#driver-laps').innerHTML=data.laps.length?`<table class="data-table"><thead><tr><th>PROVA</th><th>SESSÃO</th><th>VOLTA</th><th>TEMPO</th><th>DATA</th></tr></thead><tbody>${data.laps.map(x=>`<tr><td>${esc(x.event_name)}</td><td>${esc(x.session_name)}</td><td>${x.lap_number}</td><td>${ms(x.lap_time_ms)}</td><td>${new Date(x.passed_at).toLocaleString('pt-PT')}</td></tr>`).join('')}</tbody></table>`:'<div class="empty-state">Ainda não tens voltas registadas.</div>';
   }
