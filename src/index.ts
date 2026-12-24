@@ -19,7 +19,11 @@ export class RaceHub extends DurableObject {
     if (req.method === "POST") {
       for (const ws of this.ctx.getWebSockets())
         try {
-          ws.send("update");
+          ws.send(
+            new URL(req.url).pathname === "/championship"
+              ? "championship"
+              : "update",
+          );
         } catch {}
       return new Response(null, { status: 204 });
     }
@@ -52,10 +56,12 @@ async function route(req: Request, env, ctx) {
   const one = (query, ...args) => sql(query, ...args).first();
   const driver = () => verifyDriverSession(req, env);
   const hub = () => env.LIVE.get(env.LIVE.idFromName("rx"));
-  const notify = () =>
+  const notify = (refresh = false) =>
     ctx.waitUntil(
       hub()
-        .fetch("https://live/update", { method: "POST" })
+        .fetch(refresh ? "https://live/championship" : "https://live/update", {
+          method: "POST",
+        })
         .catch(() => {}),
     );
   const same = req.headers.get("origin") === url.origin;
@@ -121,11 +127,11 @@ async function route(req: Request, env, ctx) {
     const result = await admin(req, env, actor);
     if (
       !read &&
-      /\/(laps|grid|penalties|race_sessions|validate|event_entries|events)$/.test(
+      /\/(laps|grid|penalties|race_sessions|validate|event_entries|events|seasons|championships|scoring)$/.test(
         p,
       )
     )
-      notify();
+      notify(!/\/(laps|grid|penalties|event_entries)$/.test(p));
     return result;
   }
   if (!p.startsWith("/api/")) return env.ASSETS.fetch(req);
@@ -359,7 +365,7 @@ async function route(req: Request, env, ctx) {
       sessions:
         "SELECT s.*,e.name event_name FROM race_sessions s JOIN events e ON e.id=s.event_id WHERE e.published=1 AND s.status<>'cancelled' ORDER BY s.status='live' DESC,coalesce(s.finished_at,s.started_at,s.scheduled_at) DESC",
       seasons:
-        "SELECT s.id,c.name||' · '||s.name name FROM seasons s JOIN championships c ON c.id=s.championship_id",
+        "SELECT s.id,c.name||' · '||s.name name FROM seasons s JOIN championships c ON c.id=s.championship_id ORDER BY s.name DESC",
       standings:
         "SELECT r.season_id,r.event_id,r.driver_id,r.category,d.name,sum(r.points) points,sum(r.position=1 AND r.state='OK') wins,min(CASE WHEN r.state NOT IN ('DSQ','DNS') THEN r.best END) best FROM standings r JOIN drivers d ON d.id=r.driver_id GROUP BY r.season_id,r.event_id,r.driver_id,r.category",
     };

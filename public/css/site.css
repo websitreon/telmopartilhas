@@ -664,3 +664,19 @@ body[data-page="admin"] .stack small {
   height: auto;
   max-height: none;
 }
+.compare {
+  margin-top: 32px;
+}
+.compare .tools label {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+.compare td:first-child {
+  color: #c1cacd;
+}
+.compare h3 {
+  margin-top: 28px;
+}
+.compare .scroll {
+  border-top: 1px solid var(--line);
+}

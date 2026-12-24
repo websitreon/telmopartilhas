@@ -155,9 +155,28 @@ export async function admin(req, env, actor) {
     }
     return json({ id: ref });
   }
+  if (key === "history" && read) {
+    check(actor.can("timing"), "Sem permissão", 403);
+    const sid = url.searchParams.get("session");
+    check(sid);
+    const versions = await all(
+      "SELECT revision, reopened_at FROM result_history WHERE session_id=? GROUP BY revision,reopened_at ORDER BY reopened_at DESC,max(rowid) DESC LIMIT 20",
+      sid,
+    );
+    const rev = url.searchParams.get("revision") || versions[0]?.revision;
+    const entries = rev
+      ? await all(
+          "SELECT snapshot FROM result_history WHERE session_id=? AND revision=? ORDER BY position",
+          sid,
+          rev,
+        )
+      : [];
+    return json({ versions, rows: entries.map((x) => JSON.parse(x.snapshot)) });
+  }
   if (key === "validate" && !read) {
     check(actor.can("timing"), "Sem permissão", 403);
     const { session_id: s, official } = await req.json();
+    check(typeof official === "boolean" && typeof s === "string");
     const b = await board(db, s, false);
     check(
       b &&
@@ -166,7 +185,27 @@ export async function admin(req, env, actor) {
         b.rows.length,
       "Termina a sessão e confirma os participantes",
     );
-    const ops = [sql("DELETE FROM results WHERE session_id=?", s)];
+    const ops = [];
+    if (!official) {
+      ops.push(
+        sql(
+          "INSERT INTO result_history(revision,session_id,driver_id,position,snapshot) SELECT ?,session_id,driver_id,position,snapshot FROM results WHERE session_id=?",
+          id(),
+          s,
+        ),
+      );
+      ops.push(
+        sql(
+          "UPDATE notifications SET body=?,created_at=CURRENT_TIMESTAMP WHERE id IN (SELECT 'result:'||session_id||':'||driver_id FROM results WHERE session_id=?)",
+          b.session.event_name +
+            " · " +
+            b.session.name +
+            " — resultados em revisão",
+          s,
+        ),
+      );
+    }
+    ops.push(sql("DELETE FROM results WHERE session_id=?", s));
     if (official)
       for (const r of b.rows) {
         ops.push(
@@ -185,8 +224,8 @@ export async function admin(req, env, actor) {
         );
         ops.push(
           sql(
-            "INSERT INTO notifications(id,driver_id,body) VALUES(?,?,?)",
-            id(),
+            "INSERT INTO notifications(id,driver_id,body) VALUES(?,?,?) ON CONFLICT(id) DO UPDATE SET body=excluded.body, created_at=CURRENT_TIMESTAMP",
+            "result:" + s + ":" + r.driver_id,
             r.driver_id,
             b.session.event_name +
               " · " +

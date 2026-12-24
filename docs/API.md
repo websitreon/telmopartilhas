@@ -14,7 +14,7 @@ Os caminhos seguintes começam por `/api/`. As chamadas de escrita usam POST de 
 | POST favorite | id, save booleano. Usa sessão do piloto ou cookie de favoritos |
 | POST contact | email, kind, body, consent, token Turnstile. Guarda o pedido na administração |
 | GET public/live | Sessão em direto ou null. Com `?id=UUID` devolve uma sessão publicada e as linhas ordenadas |
-| WS live | Upgrade WebSocket de mesma origem. Ao receber update voltar a pedir public/live |
+| WS live | Upgrade WebSocket de mesma origem. Ao receber update voltar a pedir public/live. Ao receber championship atualizar também public/site |
 | POST timing/pass | Ver [protocolo](PROTOCOLO_CRONOMETRAGEM.md) |
 
 ## Conta
@@ -37,6 +37,7 @@ Todas as operações exigem um JWT Access verificado. O superadministrador gere 
 | POST admin/upload | FormData com original, preview e thumb. As duas versões reduzidas usam WebP. Campos opcionais title, album_id, driver_id, event_id, is_public, download |
 | GET admin/thumbnail?id=UUID | Revisão de imagem para o gestor de fotografia |
 | POST admin/recovery | id de piloto. Devolve token, a enviar apenas ao titular verificado |
+| GET admin/history?session=UUID | Últimas 20 versões reabertas e linhas da mais recente. Acrescentar revision para consultar outra versão. Requer permissão de cronometragem |
 | POST admin/validate | session_id e official booleano. true valida a sessão terminada, false reabre |
 | POST admin/laps | session_id, entry_id, lap_time_ms, joker, valid e note |
 

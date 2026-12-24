@@ -16,6 +16,7 @@ function environment() {
     "migrations/0001_initial.sql",
     "migrations/0002_platform.sql",
     "migrations/0003_recovery.sql",
+    "migrations/0004_result_history.sql",
     "tests/demo.sql",
   ])
     db.exec(readFileSync(file, "utf8"));
@@ -100,6 +101,23 @@ test("Cronometragem, validação, pontuação e reabertura", async () => {
   assert.equal((await board(env.DB, "s")).session.official, 1);
   await act("validate", { session_id: "s", official: false });
   assert.equal(env.db.prepare("select count(*) n from standings").get().n, 0);
+  assert.match(
+    env.db.prepare("SELECT body FROM notifications LIMIT 1").get().body,
+    /em revisão/,
+  );
+  const history = await admin(
+    new Request("https://example.invalid/api/admin/history?session=s"),
+    env,
+    actor,
+  );
+  const data = await history.json();
+  assert.equal(data.rows.length, 2);
+  assert.equal(data.versions.length, 1);
+  await act("validate", { session_id: "s", official: true });
+  assert.equal(
+    env.db.prepare("select count(*) n from notifications").get().n,
+    2,
+  );
 });
 test("Funções do painel e sessão de piloto suspenso", async () => {
   const env = environment();

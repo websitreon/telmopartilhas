@@ -262,6 +262,7 @@ async function refresh() {
  <small>${esc([r.driver_id && choices.drivers.find((x) => x.id === r.driver_id)?.label, r.session_id && choices.race_sessions.find((x) => x.id === r.session_id)?.label, r.entry_id && choices.event_entries.find((x) => x.id === r.entry_id)?.label, r.value, r.archived ? "Arquivada" : ""].filter(Boolean).join(" · "))}</small><small>ID ${esc(r.id)}</small>
  ${k !== "audit_log" ? `<button data-edit="${i}">Editar</button>` : ""}
  ${k === "drivers" ? `<button data-reset="${i}">Gerar ligação de recuperação</button>` : ""}
+ ${k === "race_sessions" ? `<button data-history="${i}">Histórico</button><div id="history-${i}"></div>` : ""}
  ${k === "race_sessions" && r.status === "finished" ? `<button data-result="${i}">${r.official ? "Reabrir" : "Validar resultados"}</button>` : ""}</div>`,
      )
      .join("") || "<p>Sem registos.</p>"
@@ -302,6 +303,49 @@ async function refresh() {
   document
     .querySelectorAll("[data-edit]")
     .forEach((b) => (b.onclick = () => edit(rows[b.dataset.edit])));
+  document.querySelectorAll("[data-history]").forEach((button) => {
+    const i = button.dataset.history,
+      target = $("#history-" + i);
+    async function show(revision = "") {
+      const data = await call(
+        "history?" + new URLSearchParams({ session: rows[i].id, revision }),
+      );
+      if (!data.versions.length) {
+        target.innerHTML = "<p>Sem versões anteriores.</p>";
+        return;
+      }
+      target.innerHTML =
+        "<label>Reabertura (UTC)<select>" +
+        data.versions
+          .map(
+            (v, n) =>
+              '<option value="' +
+              esc(v.revision) +
+              '">' +
+              esc(v.reopened_at) +
+              " · " +
+              (n + 1) +
+              "</option>",
+          )
+          .join("") +
+        "</select></label>" +
+        table(
+          "Posição|Piloto|Categoria|Estado|Pontos",
+          data.rows.map((x) => [
+            x.position,
+            esc(x.name),
+            esc(x.category),
+            esc(x.state),
+            x.points,
+          ]),
+        );
+      const menu = target.querySelector("select");
+      if (revision) menu.value = revision;
+      menu.onchange = () => show(menu.value);
+    }
+    button.onclick = () =>
+      target.childElementCount ? target.replaceChildren() : show();
+  });
   document.querySelectorAll("[data-result]").forEach(
     (b) =>
       (b.onclick = async () => {

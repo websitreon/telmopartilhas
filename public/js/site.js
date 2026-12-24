@@ -1,3 +1,4 @@
+import { classify } from "./championship.js";
 import { $, root, api, esc, ms, img, table, opts, bind } from "./common.js";
 const page = document.body.dataset.page,
   q = new URLSearchParams(location.search);
@@ -164,9 +165,13 @@ async function gallery() {
   if (q.has("photo") && items.length) lightbox(items, 0);
 }
 let previous = {},
-  updating = false;
+  updating = false,
+  queued = false;
 async function live() {
-  if (updating) return;
+  if (updating) {
+    queued = true;
+    return;
+  }
   updating = true;
   try {
     const id = q.get("id") || "";
@@ -221,9 +226,26 @@ async function live() {
     $("#live").textContent = "Sem ligação aos tempos. A tentar novamente…";
   } finally {
     updating = false;
+    if (queued) {
+      queued = false;
+      void live();
+    }
   }
 }
-function connect() {
+function connect(refresh = null) {
+  let timer;
+  function sync() {
+    if (!refresh) return;
+    clearTimeout(timer);
+    timer = setTimeout(
+      () =>
+        refresh().catch(() => {
+          const msg = $("#sync");
+          if (msg) msg.textContent = "A recuperar a ligação à classificação…";
+        }),
+      250,
+    );
+  }
   live();
   let ws;
   function open() {
@@ -232,12 +254,22 @@ function connect() {
         location.host +
         "/api/live",
     );
-    ws.onmessage = live;
+    ws.onmessage = (e) => {
+      live();
+      if (e.data === "championship") sync();
+    };
+    ws.onopen = () => {
+      live();
+      sync();
+    };
     ws.onclose = () => setTimeout(open, 15000);
   }
   open();
   setInterval(() => {
-    if (!document.hidden) live();
+    if (!document.hidden) {
+      live();
+      if (ws.readyState !== WebSocket.OPEN) sync();
+    }
   }, 30000);
 }
 function ranking() {
@@ -257,59 +289,88 @@ function ranking() {
   $("#session").onchange = (e) =>
     (location.href = "/classificacoes?id=" + e.target.value);
   function update() {
-    const map = new Map();
-    for (const x of site.standings) {
-      if (
-        ($("#season").value || null) !== x.season_id ||
-        ($("#event").value && $("#event").value !== x.event_id) ||
-        ($("#category").value && $("#category").value !== x.category)
-      )
-        continue;
-      const r = map.get(x.driver_id) || {
-        name: x.name,
-        points: 0,
-        wins: 0,
-        best: null,
-      };
-      r.points += x.points;
-      r.wins += x.wins;
-      if (x.best && (!r.best || r.best > x.best)) r.best = x.best;
-      map.set(x.driver_id, r);
-    }
-    const list = [...map.values()].sort(
-      (a, b) =>
-        b.points - a.points ||
-        b.wins - a.wins ||
-        (a.best || Infinity) - (b.best || Infinity),
+    const list = classify(
+      site.standings,
+      $("#season").value,
+      $("#event").value,
+      $("#category").value,
     );
     $("#points").innerHTML = table(
       "Pos.|Piloto|Pontos|Vitórias|Melhor volta",
-      list.map((x, i) => [i + 1, esc(x.name), x.points, x.wins, ms(x.best)]),
+      list.map((x) => [x.place, esc(x.name), x.points, x.wins, ms(x.best)]),
     );
   }
-  if (site.seasons.length) $("#season").selectedIndex = 1;
-  const records = new Map();
-  for (const x of site.standings) {
-    const e = site.events.find((e) => e.id === x.event_id);
-    if (!e?.circuit || !x.best) continue;
-    const key = e.circuit + " · " + x.category;
-    if (!records.has(key) || records.get(key).best > x.best)
-      records.set(key, x);
+  root.insertAdjacentHTML(
+    "beforeend",
+    '<small id="sync" role="status"></small><div id="records"></div>',
+  );
+  function optionSet(id, rows, title, initial = false) {
+    const el = $("#" + id),
+      old = el.value;
+    el.innerHTML = opts(rows, title);
+    if (initial && rows.length) el.selectedIndex = 1;
+    else if ([...el.options].some((o) => o.value === old)) el.value = old;
   }
-  if (records.size)
-    root.insertAdjacentHTML(
-      "beforeend",
-      section(
-        "Recordes no arquivo",
-        table(
-          "Circuito e categoria|Piloto|Volta",
-          Array.from(records, ([k, x]) => [esc(k), esc(x.name), ms(x.best)]),
+  function filterOptions() {
+    const events = site.events.filter(
+      (e) => (e.season_id ?? "") === $("#season").value,
+    );
+    optionSet("event", events, "Todas as provas");
+    optionSet(
+      "category",
+      [
+        ...new Set(
+          site.standings
+            .filter((r) => (r.season_id ?? "") === $("#season").value)
+            .map((r) => r.category)
+            .filter(Boolean),
         ),
-      ),
+      ],
+      "Todas as categorias",
     );
-  for (const s of ["season", "event", "category"]) $("#" + s).onchange = update;
-  update();
-  connect();
+    update();
+  }
+  function render(initial) {
+    optionSet(
+      "session",
+      site.sessions.map((s) => ({
+        id: s.id,
+        name: s.event_name + " / " + s.name,
+      })),
+      "Em direto",
+    );
+    optionSet("season", site.seasons, "Sem época associada", initial);
+    filterOptions();
+    const records = new Map();
+    for (const x of site.standings) {
+      const e = site.events.find((e) => e.id === x.event_id);
+      if (!e?.circuit || !x.best) continue;
+      const key = e.circuit + " · " + x.category;
+      if (!records.has(key) || records.get(key).best > x.best)
+        records.set(key, x);
+    }
+    $("#records").innerHTML = records.size
+      ? section(
+          "Recordes no arquivo",
+          table(
+            "Circuito e categoria|Piloto|Volta",
+            Array.from(records, ([k, x]) => [esc(k), esc(x.name), ms(x.best)]),
+          ),
+        )
+      : "";
+    $("#sync").textContent = "";
+  }
+  $("#season").onchange = filterOptions;
+  $("#event").onchange = $("#category").onchange = update;
+  render(true);
+  let revision = 0;
+  connect(async () => {
+    const request = ++revision;
+    const data = await api("public/site");
+    if (request !== revision) return;
+    site = data;
+    render(false);
+  });
 }
 function challenge() {
   if (!site.sitekey || !$(".challenge")) return;
@@ -444,6 +505,14 @@ async function main() {
         ));
       $("#content input").oninput = filter;
       filter();
+      if (!isNews) {
+        $("#list").insertAdjacentHTML(
+          "afterend",
+          '<div id="comparison"></div>',
+        );
+        const { compareDrivers } = await import("./compare.js");
+        compareDrivers(site);
+      }
     }
   } else if (page === "portal")
     await (await import("./portal.js")).portal(contact, photos);
