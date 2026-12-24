@@ -370,13 +370,15 @@ async function adminApi(request, env, url) {
     if (!file || typeof file.stream !== 'function') return json({ ok: false, error: 'Escolhe uma fotografia.' }, 400);
     const mime = String(file.type || '').toLowerCase();
     if (!['image/jpeg','image/png','image/webp'].includes(mime) || file.size > MAX_UPLOAD_BYTES) return json({ ok: false, error: 'Aceita JPG, PNG ou WEBP até 15 MB.' }, 415);
+    // Privacy is opt-in: an absent/unchecked checkbox means private.
+    const isPublic = ['on', 'true', '1'].includes(String(form.get('is_public') || '').toLowerCase());
     const mediaId = id(), ext = mime === 'image/jpeg' ? 'jpg' : mime.split('/')[1];
     const key = `gallery/${new Date().toISOString().slice(0,10)}/${mediaId}.${ext}`;
     await env.MEDIA.put(key, file.stream(), { httpMetadata: { contentType: mime, cacheControl: 'public, max-age=86400' } });
     await env.DB.prepare(`INSERT INTO media(id,object_key,filename,content_type,size_bytes,title,caption,event_id,driver_id,is_public,created_at)
-      VALUES(?,?,?,?,?,?,?,?,?,?,?)`).bind(mediaId, key, text(file.name, 240), mime, file.size, text(form.get('title'), 180), text(form.get('caption'), 500), text(form.get('event_id'), 80) || null, text(form.get('driver_id'), 80) || null, form.get('is_public') === 'false' ? 0 : 1, now()).run();
+      VALUES(?,?,?,?,?,?,?,?,?,?,?)`).bind(mediaId, key, text(file.name, 240), mime, file.size, text(form.get('title'), 180), text(form.get('caption'), 500), text(form.get('event_id'), 80) || null, text(form.get('driver_id'), 80) || null, isPublic ? 1 : 0, now()).run();
     await audit(env, actor, 'upload', 'media', mediaId, file.name);
-    return json({ ok: true, media: { id: mediaId, url: `/api/media/${mediaId}`, title: text(form.get('title'), 180) } }, 201);
+    return json({ ok: true, media: { id: mediaId, url: `/api/media/${mediaId}`, title: text(form.get('title'), 180), is_public: isPublic } }, 201);
   }
   if (path === '/api/admin/media' && request.method === 'GET') {
     const rows = await env.DB.prepare(`SELECT m.id,m.filename,m.content_type,m.size_bytes,m.title,m.caption,m.is_public,m.created_at,e.name AS event_name
