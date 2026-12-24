@@ -27,7 +27,20 @@
       const events = $('#events-grid');
       if (events) events.innerHTML = data.events.length ? data.events.map((e,i) => `<article class="event-card"><span class="event-index">${String(i+1).padStart(2,'0')}</span><span class="event-status">${e.status === 'live' ? '● EM DIRETO' : e.status === 'completed' ? 'CONCLUÍDA' : 'CALENDÁRIO'}</span><div><h3>${esc(e.name)}</h3><p>${esc(e.championship || '')}</p></div><div class="event-date"><span>${date(e.start_date)}</span><b>${esc(e.venue || e.circuit || 'Portugal')}</b></div></article>`).join('') : '<div class="empty-state">O calendário será anunciado em breve.</div>';
       const gallery = $('#gallery-preview');
-      if (gallery && data.gallery.length) gallery.innerHTML = data.gallery.slice(0,3).map((m,i) => `<a class="gallery-photo" href="/galeria.html"><img src="/api/media/${encodeURIComponent(m.id)}" alt="${esc(m.title || 'Fotografia Rallycross')}" loading="lazy"><figcaption>${esc(m.title || `MOMENTO ${String(i+1).padStart(2,'0')}`)}<small>${esc(m.caption || '')}</small></figcaption></a>`).join('');
+      if (data.gallery.length) {
+        const firstPhoto = data.gallery[0];
+        const heroVisual = $('#hero-visual');
+        if (heroVisual && firstPhoto) {
+          const image = document.createElement('img');
+          image.className = 'hero-photo';
+          image.src = `/api/media/${encodeURIComponent(firstPhoto.id)}`;
+          image.alt = esc(firstPhoto.title || 'Fotografia de Rallycross');
+          image.loading = 'eager';
+          heroVisual.prepend(image);
+          heroVisual.classList.add('has-photo');
+        }
+      }
+      if (gallery && data.gallery.length) gallery.innerHTML = data.gallery.slice(0,3).map((m,i) => `<a class="gallery-photo" href="/galeria.html"><img src="/api/media/${encodeURIComponent(m.id)}" alt="${esc(m.title || 'Fotografia Rallycross')}" loading="lazy"><figcaption>${esc(m.title || `Fotografia ${String(i+1).padStart(2,'0')}`)}<small>${esc(m.caption || '')}</small></figcaption></a>`).join('');
     } catch { liveCard({live:false}, $('#live-card')); const events=$('#events-grid'); if(events)events.innerHTML='<div class="empty-state">A plataforma está a ser preparada. Volta em breve.</div>'; }
   }
   async function loadDrivers() {
