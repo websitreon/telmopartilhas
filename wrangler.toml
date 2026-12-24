@@ -15,7 +15,7 @@ not_found_handling = "404-page"
 [[d1_databases]]
 binding = "DB"
 database_name = "telmo-partilhas-rx-db"
-database_id = "REPLACE_WITH_NEW_D1_DATABASE_ID"
+database_id = "a1c448c5-903d-4fbd-a488-26a9f622f24b"
 migrations_dir = "migrations"
 
 [[r2_buckets]]
