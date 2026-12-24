@@ -1,111 +1,62 @@
-# Telmo Partilhas — plataforma Rallycross nova
+# Telmo Partilhas · fotografia e rallycross
 
-Aplicação nova, criada de raiz, no repositório GitHub existente
-websitreon/telmopartilhas. Não reutiliza código, conteúdo, esquema SQL nem
-dados da aplicação anterior.
+Versão de testes da plataforma. A base recuperável é o commit [8d395b2](https://github.com/websitreon/telmopartilhas/commit/8d395b2927390636c80a01b2f7f6904971596b44). O domínio de produção continua sob gestão do painel Cloudflare.
 
-## O que inclui
+## Arranque local
 
-- Website público responsivo com identidade Telmo Partilhas.
-- Diretório público de pilotos e calendário de provas.
-- Classificações e página de live timing com atualização automática.
-- Galeria pública servida a partir do Cloudflare R2.
-- Portal reservado de pilotos com login e histórico pessoal.
-- Administração protegida por Cloudflare Access.
-- API de ingestão de passagens de transponder, protegida por TIMING_INGEST_TOKEN.
-- Nova base de dados Cloudflare D1 e novo bucket R2, independentes dos recursos antigos.
+Usa Node 24, npm e Git. Na raiz do projeto executa
 
-## GitHub e Worker
+```sh
+npm ci
+npm test
+npm run db:migrate:local
+npm run dev
+```
 
-- Repositório: websitreon/telmopartilhas
-- Branch de trabalho: rebuild/telmopartilhas
-- Worker existente que será usado: telmopartilhas
-- Domínio que já está ligado ao Worker: telmopartilhas.pt
+Abre [o site local](http://127.0.0.1:8787). As dez fotografias públicas do portefólio entram com a migração 0002. O domínio local aceita contactos e login sem Turnstile se a chave estiver ausente. A administração exige sempre Access. Usa o ambiente de testes protegido para entrar.
 
-Não criar um segundo Worker. O campo name em wrangler.toml tem de permanecer
-exatamente telmopartilhas. Os domínios e rotas já configurados no Cloudflare
-Dashboard são mantidos sob gestão do Dashboard (workers_dev = false, sem rotas
-declaradas no TOML).
+Para testar uma corrida sem dados reais, executa uma única vez numa D1 local descartável
 
-## Novos recursos Cloudflare
+```sh
+npx wrangler d1 execute DB --local --file tests/demo.sql
+```
 
-- D1: telmo-partilhas-rx-db
-- D1 ID: a1c448c5-903d-4fbd-a488-26a9f622f24b
-- R2: telmo-partilhas-rx-media
+Acede a `/classificacoes?id=s`. A prova e os pilotos da demonstração estão identificados como DEMO. Nenhum dado de demonstração integra as migrações.
 
-Estes recursos são separados da D1/R2 antigos. Não eliminar a infraestrutura antiga.
+## Arquitetura
 
-## Estado da migração
+- `public/` contém HTML5, CSS e JavaScript modular. `node scripts/pages.mjs` regenera os documentos HTML a partir do cabeçalho, navegação e rodapé comuns. A fonte Barlow Condensed está alojada localmente sob licença OFL.
+- `src/index.ts` serve a API, o sitemap e as ligações WebSocket. O Durable Object envia avisos de atualização sem dados de piloto. A página pede a tabela atual ao Worker e reconcilia a cada 30 segundos.
+- `src/access.ts` valida os JWT do Access com a biblioteca jose, evitando uma implementação própria de validação de assinaturas. `src/account.js` preserva a autenticação dos pilotos e o adaptador de passagens. `src/recovery.ts` gere a recuperação.
+- `src/admin.ts` controla as operações administrativas. `public/js/schema.js` contém a lista permitida de entidades, campos e tipos. A identificação de quem pode escrever é verificada no Worker.
+- `migrations/` mantém a primeira migração intacta. A D1 conserva dados, preferências e permissões. Os novos ficheiros fotográficos vão para o R2 com original, pré-visualização e miniatura. As dez imagens editoriais iniciais são públicas no GitHub. Os ficheiros originais entregues pelo fotógrafo ficam fora do repositório.
+- `src/race.ts` calcula posições e pontos. Cada sessão validada congela um resultado por piloto. O campeonato agrega apenas sessões validadas de provas publicadas.
 
-- O SQL migrations/0001_initial.sql já foi executado na D1 nova.
-- Foram confirmadas as 10 tabelas próprias da aplicação.
-- O bucket R2 novo já foi criado.
-- wrangler.toml aponta para os recursos novos e para o Worker existente telmopartilhas.
+## Utilização
 
-## Publicação pelo Cloudflare Workers Builds
+1. Segue o [guia de testes e publicação](docs/DEPLOY_CLOUDFLARE.md). Consulta o [contrato da API](docs/API.md) e o [adaptador de cronometragem](docs/PROTOCOLO_CRONOMETRAGEM.md).
+2. Em Administração → Identidade, usa Título, Segunda linha, Subtítulo, Galerias, Cor (hexadecimal), Marca de água, Logótipo, Banner 1, Banner 2, Banner 3 e Legenda 1 a 3. Para as imagens usa o ID que aparece em Fotografias. Escolhe uma fotografia pública ativa. Ligações Instagram, Facebook e YouTube devem começar por https. Serviços, privacidade, cookies e termos admitem texto personalizado. Tudo nesta secção é público.
+3. Cria o campeonato, a época, as categorias, o circuito e as equipas. Liga a prova à época e preenche o nome de campeonato e circuito para apresentação. Regista pilotos, números e inscrições. Para maior segurança gera uma palavra-passe inicial aleatória longa e entrega uma ligação de recuperação ao titular verificado. O pedido de conta em Serviços é manual e depende de aprovação.
+4. Em Pontuação, cria uma escala por época e tipo de sessão. Exemplo de formato `25,18,15,12`. Sem escala a sessão não atribui pontos. Confirma o regulamento antes de validar. O desempate da sessão pode usar a melhor volta ou a grelha. A classificação geral ordena por pontos, vitórias e melhor volta.
+5. Cria uma sessão, escolhe o modo, o estado e a bandeira. Sem grelha, contam todas as inscrições da prova. Se a preencheres, insere todos os participantes antes da primeira volta. Em Voltas usa milissegundos, marca Válida e regista a Joker Lap. Corrige tempos editando a volta. Em Penalizações indica tempo, dedução de pontos e motivo. Usa a grelha para DNS, DNF ou DSQ.
+6. Termina a sessão, confere a classificação provisória e valida em Sessões. Para corrigir resultados reabre, corrige e valida de novo. A reabertura retira a sessão da classificação até nova validação. A auditoria conserva a ação e a data, sem guardar todas as versões da tabela.
+7. Em Álbuns cria a coleção e marca Em destaque. Em Fotografias carrega JPEG, PNG ou WebP, escolhe álbum, piloto e permissões. Verifica o destino antes de tornar pública uma fotografia. A marca de água só afeta novas cópias WebP. Arquivar oculta, mantendo os dados. Só um superadministrador pode eliminar definitivamente um novo carregamento previamente arquivado. Uma imagem incluída no Git continua acessível pelo seu URL estático mesmo arquivada.
+8. Mensagens recebe contactos, pedidos RGPD, reportagens e intenções de compra. Notificações envia mensagens no portal. Não existe envio de correio nem cobrança automática.
 
-O Worker telmopartilhas já está ligado ao GitHub. Em Cloudflare →
-Workers & Pages → telmopartilhas → Settings → Build:
-- Git repository: websitreon/telmopartilhas
-- Production branch: main
-- Build command: npm run check
-- Deploy command: npx wrangler deploy
+## Verificação
 
-A branch rebuild/telmopartilhas é uma branch de trabalho/preview. Com Preview
-Builds ativos, os pushes nessa branch geram uma Preview isolada; não alteram a
-versão de produção. Para publicar a nova versão no Worker e domínio existentes,
-é necessário integrar a branch em main depois de testar a Preview. O push em
-main dispara a publicação de produção no Worker telmopartilhas.
+`npm test` verifica TypeScript, sintaxe, ligações estáticas, migrações em SQLite, pontuação, penalizações, validação, recuperação e sessões. Para testes de interface, instala Playwright para Python num ambiente de testes, inicia o Worker local sem dados privados e corre
 
-Não criar telmopartilhas-preview nem outro Worker.
+```sh
+python -m pip install playwright
+python -m playwright install chromium
+python tests/ui.py
+```
 
-## Secrets e proteção
+O teste cria contactos fictícios e favoritos locais. Para verificar o pacote sem publicar usa `npx wrangler deploy --dry-run`.
 
-Configurar no Worker o secret de cronometragem:
-npx wrangler secret put TIMING_INGEST_TOKEN
+## Limites antes da produção
 
-O administrador é identificado por Cloudflare Access através do email
-websitreon@gmail.com. Antes de abrir a área administrativa, criar/confirmar
-uma aplicação Access para /admin* e /api/admin/* com política Allow exclusiva
-para esse email. O Worker valida o cabeçalho de identidade do Access.
-No hostname workers.dev, as APIs administrativas ficam deliberadamente bloqueadas.
+A configuração remota, o MFA do fornecedor de identidade e o Turnstile real precisam de validação na conta. Não há ligação física a um transponder, sincronização com uma federação nem homologação desportiva. A importação CSV aceita voltas individuais, não classificações finais arbitrárias. Não assumir conformidade WCAG, jurídica ou resistência à carga de uma prova sem avaliação própria. Confirmar regulamento, licenças de fotografia, textos legais, identidade do responsável pelos dados, contactos e prazos de conservação. A métrica visitas conta carregamentos da página inicial, não pessoas únicas.
 
-Nunca colocar tokens, passwords ou .dev.vars no GitHub.
-
-## Desenvolvimento local
-
-Requer Node.js 20+.
-
-npm install
-cp .dev.vars.example .dev.vars
-npm run check
-npx wrangler dev
-
-Em Windows PowerShell, copia .dev.vars.example para .dev.vars manualmente.
-
-## Cronometragem
-
-Endpoint: POST /api/timing/pass.
-Cabeçalho obrigatório: Authorization: Bearer <TIMING_INGEST_TOKEN>.
-O payload JSON contém pass_id, session_id, transponder_code e passed_at.
-
-A primeira passagem de cada transponder cria a referência. A passagem seguinte
-gera a volta. Passagens repetidas são deduplicadas pelo pass_id, e o tempo
-mínimo de volta impede registos demasiado próximos. O adaptador para o decoder
-físico depende do fabricante/protocolo utilizado na prova.
-
-## Classificações
-
-- laps_time: mais voltas primeiro; em igualdade, menor tempo total acumulado.
-- best_lap: melhor volta mais rápida primeiro.
-
-Os resultados são provisórios até confirmação oficial pela direção de prova.
-Penalizações, joker lap, bandeiras, desqualificações e regras específicas de
-cada regulamento devem ser acrescentadas após confirmação.
-
-## Estado
-
-A aplicação nova está na branch de trabalho e a D1/R2 novas estão preparadas.
-A produção só muda quando a alteração for integrada na branch main e o
-Cloudflare Workers Build de produção tiver sucesso. A integração com o decoder
-físico depende do fabricante/protocolo utilizado nas provas.
+A galeria pública é paginada. As listas de seleção administrativas têm limite de 1000 registos e o portal apresenta os últimos 100 tempos e fotografias. A base do portal não é um arquivo ilimitado. A publicação de alterações ao conteúdo é visível na próxima leitura da D1. A cronometragem tem atualização automática.

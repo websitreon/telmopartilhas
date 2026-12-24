@@ -150,17 +150,22 @@ async function resize(bitmap, width) {
 }
 function edit(row = {}) {
   const isPhoto = key === "media" && !row.id;
-  const removable = [
-    "permissions",
-    "penalties",
-    "news",
-    "sponsors",
-    "notifications",
-    "settings",
-    "grid",
-    "scoring",
-    "requests",
-  ].includes(key);
+  const removable =
+    (key === "media" &&
+      row.archived &&
+      row.object_key.startsWith("photos/") &&
+      overview.role === "super") ||
+    [
+      "permissions",
+      "penalties",
+      "news",
+      "sponsors",
+      "notifications",
+      "settings",
+      "grid",
+      "scoring",
+      "requests",
+    ].includes(key);
   $("#edit").innerHTML =
     `<form class="panel"><h3>${row.id ? "Editar" : "Novo registo"} · ${schema[key][0]}</h3>
  ${key === "settings" ? "<p>Usa Título, Segunda linha, Subtítulo, Cor, Marca de água, Galerias, Instagram, Facebook, YouTube, Serviços, privacidade, termos ou cookies. Para Logótipo e Banner 1 a 3, usa o ID de uma imagem pública. Legenda 1 a 3 define a descrição.</p>" : ""}
@@ -175,7 +180,13 @@ function edit(row = {}) {
   $("#cancel").onclick = () => $("#edit").replaceChildren();
   if ($("#remove"))
     $("#remove").onclick = async () => {
-      if (confirm("Eliminar este registo?"))
+      if (
+        confirm(
+          key === "media"
+            ? "Eliminar definitivamente o original e as miniaturas do R2?"
+            : "Eliminar este registo?",
+        )
+      )
         try {
           await call(key, { id: row.id, remove: true });
           await refresh();
@@ -244,7 +255,10 @@ async function refresh() {
  <div id="edit"></div><div class="stack">${
    rows
      .map(
-       (r, i) => `<div class="panel"><b>${esc(summary(r))}</b>
+       (
+         r,
+         i,
+       ) => `<div class="panel">${k === "media" ? '<img loading="lazy" style="width:120px;display:block;margin-bottom:10px" alt="" src="/api/admin/thumbnail?id=' + encodeURIComponent(r.id) + '">' : ""}<b>${esc(summary(r))}</b>
  <small>${esc([r.driver_id && choices.drivers.find((x) => x.id === r.driver_id)?.label, r.session_id && choices.race_sessions.find((x) => x.id === r.session_id)?.label, r.entry_id && choices.event_entries.find((x) => x.id === r.entry_id)?.label, r.value, r.archived ? "Arquivada" : ""].filter(Boolean).join(" · "))}</small><small>ID ${esc(r.id)}</small>
  ${k !== "audit_log" ? `<button data-edit="${i}">Editar</button>` : ""}
  ${k === "drivers" ? `<button data-reset="${i}">Gerar ligação de recuperação</button>` : ""}

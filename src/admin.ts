@@ -28,6 +28,28 @@ export async function admin(req, env, actor) {
       ref,
     );
   const allowed = Object.keys(schema).filter((k) => actor.can(schema[k][1]));
+  if (key === "thumbnail" && read) {
+    check(actor.can("photo"), "Sem permissão", 403);
+    const photo = await sql(
+      "SELECT object_key,thumb FROM media WHERE id=?",
+      url.searchParams.get("id"),
+    ).first();
+    check(photo, "Imagem indisponível", 404);
+    if (photo.object_key.startsWith("static:"))
+      return env.ASSETS.fetch(new Request(url.origin + photo.thumb));
+    const file = await env.MEDIA.get(photo.thumb || photo.object_key);
+    check(file, "Imagem indisponível", 404);
+    return new Response(file.body, {
+      headers: {
+        "cache-control": "private,no-store",
+        "content-type": photo.thumb
+          ? "image/webp"
+          : file.httpMetadata?.contentType || "application/octet-stream",
+        "x-content-type-options": "nosniff",
+        "content-security-policy": "default-src 'none'; sandbox",
+      },
+    });
+  }
   if (key === "overview" && read) {
     const metrics = await sql(
       `SELECT (SELECT count(*) FROM drivers) pilotos,(SELECT count(*) FROM media WHERE archived=0) fotos,(SELECT count(*) FROM albums) álbuns,(SELECT count(*) FROM events WHERE status='completed') realizadas,(SELECT count(*) FROM events WHERE status='upcoming') próximas,(SELECT count(*) FROM laps) voltas,(SELECT sum(size_bytes) FROM media) bytes,(SELECT sum(hits) FROM views) visitas`,
@@ -207,6 +229,32 @@ export async function admin(req, env, actor) {
       ? await sql("SELECT * FROM " + key + " WHERE id=?", ref).first()
       : null;
   check(!body.id || old, "Registo inexistente");
+  if (body.remove && key === "media") {
+    check(
+      old?.archived &&
+        actor.can("super") &&
+        old.object_key.startsWith("photos/") &&
+        [old.object_key, old.preview, old.thumb].every((k) =>
+          k?.startsWith("photos/" + ref + "/"),
+        ),
+      "Apenas o superadministrador pode eliminar carregamentos novos já arquivados.",
+      403,
+    );
+    check(
+      !(await sql("SELECT id FROM settings WHERE value=?", ref).first()),
+      "Substitui primeiro a referência na identidade.",
+    );
+    await db
+      .batch([
+        sql("DELETE FROM media WHERE id=? AND archived=1", ref),
+        log(key, ref, "purge"),
+      ])
+      .then(async (result) => {
+        if (result[0].meta.changes === 1)
+          await env.MEDIA.delete([old.object_key, old.preview, old.thumb]);
+      });
+    return json({ ok: true });
+  }
   if (body.remove) {
     check(
       old &&
