@@ -58,8 +58,12 @@ const opts = (rows, first = "Todas") =>
         `<option value="${esc(x.id ?? x)}">${esc(x.label ?? x.name ?? x)}</option>`,
     )
     .join("");
-$("#menu").onclick = (e) =>
-  e.target.setAttribute("aria-expanded", $("nav").classList.toggle("open"));
+$("#menu").onclick = () =>
+  $("#menu").setAttribute("aria-expanded", $("nav").classList.toggle("open"));
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && $("nav").classList.contains("open"))
+    $("#menu").click();
+});
 
 const { albums, photos: archive } = {
   albums: [
@@ -191,7 +195,7 @@ const { albums, photos: archive } = {
     },
   ],
 };
-const cfg = {};
+
 const page = document.body.dataset.page,
   q = new URLSearchParams(location.search);
 const section = (title, body, url = "", link = "Ver tudo") =>
@@ -215,15 +219,37 @@ const status = (x) =>
     scheduled: "Agendada",
     finished: "Terminada",
   })[x] || "—";
-function carousel() {
-  const slides = ["rx0", "rx8", "rx4"].map((id, i) => [
-    cfg["Banner " + (i + 1)] || id,
-    cfg["Legenda " + (i + 1)] ||
-      ["Duelo na terra", "Sob os holofotes", "Euro RX de Portugal"][i],
-  ]);
+function carousel(cover) {
+  const slides = (cover?.images || ["rx8", "rx0", "rx4"]).map((id, i) => {
+    const title =
+      cover?.captions[i] ||
+      (id === "rx8"
+        ? "Sob os holofotes"
+        : archive.find((x) => x.id === id)?.title) ||
+      "Telmo Partilhas";
+    const frame = $('[data-frame="' + i + '"] img');
+    frame.src = img(id, true);
+    return [id, title];
+  });
+  if (cover) {
+    $(".intro h1 span").textContent = cover.first;
+    $(".intro h1 em").textContent = cover.second;
+    $(".intro p").textContent = cover.intro;
+  }
   let n = 0;
   function show(delta) {
     n = (n + delta + 3) % 3;
+    document
+      .querySelectorAll("[data-frame]")
+      .forEach((el, i) => el.setAttribute("aria-pressed", i === n));
+    if (delta && !matchMedia("(prefers-reduced-motion: reduce)").matches)
+      $("#cover").animate(
+        [
+          { opacity: 0.55, transform: "scale(1.03)" },
+          { opacity: 1, transform: "scale(1)" },
+        ],
+        { duration: 480 },
+      );
     $("#cover").src =
       slides[n][0] === "rx0" ? "/assets/rx/0.webp" : img(slides[n][0]);
     $("#caption").textContent = $("#cover").alt = slides[n][1];
@@ -233,9 +259,26 @@ function carousel() {
   $("#prev").onclick = () => show(-1);
   $("#next").onclick = () => show(1);
   show(0);
-  $("#headline").textContent = cfg.Título || "Rallycross";
-  $("#second").textContent = cfg["Segunda linha"] || "em foco.";
-  $("#strap").textContent = cfg.Subtítulo || "Fotografia de automobilismo";
+  const strip = $(".frames");
+  strip.onclick = (e) => {
+    const el = e.target.closest("[data-frame]");
+    if (el) show(Number(el.dataset.frame) - n);
+  };
+  $("#expand").onclick = () =>
+    lightbox(
+      slides.map(([id, title]) => ({
+        id,
+        title,
+        saved: sessionStorage["fav." + id] === "1",
+      })),
+      n,
+    );
+  let start;
+  $(".hero").ontouchstart = (e) => (start = e.touches[0].clientX);
+  $(".hero").ontouchend = (e) => {
+    let dx = e.changedTouches[0].clientX - start;
+    if (Math.abs(dx) > 70) show(dx < 0 ? 1 : -1);
+  };
 }
 function lightbox(items, initial, personal = false) {
   const dialog = document.createElement("dialog");
@@ -294,7 +337,7 @@ function lightbox(items, initial, personal = false) {
   };
   dialog.onclose = () => {
     dialog.remove();
-    if (q.has("fav")) draw();
+    if (page === "galeria" && q.has("fav")) draw();
   };
   show(0);
   dialog.showModal();
@@ -304,7 +347,7 @@ function paint(target, items, personal = false) {
     items
       .map(
         (x, i) =>
-          `<button class="photo" data-index="${i}"><img loading="lazy" src="${img(x.id, true)}" alt="${esc(x.title || "Fotografia")}"></button>`,
+          `<button class="photo" data-caption="${esc(x.title || x.event_name || "Rallycross")}" data-index="${i}"><img loading="lazy" src="${img(x.id, true)}" alt="${esc(x.title || "Fotografia")}"></button>`,
       )
       .join("") || "<p>Sem fotografias.</p>";
   target.onclick = (e) => {
@@ -340,10 +383,16 @@ function draw() {
   q.delete("photo");
 }
 async function gallery() {
-  root.innerHTML = `<form class="tools" style="max-width:none"><input name="q" aria-label="Pesquisar fotografias" placeholder="Nome, número ou título" value="${esc(q.get("q"))}"><select name="album" aria-label="Álbum">${opts(albums, "Todos os álbuns")}</select><span><input id="fav" type="checkbox" name="fav" ${q.has("fav") ? "checked" : ""}><label style="display:inline" for="fav"> Favoritas desta sessão</label></span><button class="primary">Pesquisar</button><a href="/galeria">Limpar</a></form><p id="count" role="status"></p><div class="grid"></div>`;
+  root.innerHTML = `<form class="tools" style="max-width:none"><input name="q" aria-label="Pesquisar fotografias" placeholder="Nome, número ou título" value="${esc(q.get("q"))}"><select name="album" aria-label="Álbum">${opts(albums, "Todos os álbuns")}</select><span><input id="fav" type="checkbox" name="fav" ${q.has("fav") ? "checked" : ""}><label style="display:inline" for="fav"> Favoritas desta sessão</label></span><button class="primary">Pesquisar</button><a href="/galeria">Limpar</a></form><div class="head"><p id="count" role="status"></p><div class="layouts"><button aria-pressed="true" id="mosaic">Grelha</button><button aria-pressed="false" id="wide">Grande</button></div></div><div class="grid"></div>`;
+  for (const key of ["mosaic", "wide"])
+    $("#" + key).onclick = () => {
+      $(".grid").classList.toggle("wide", key === "wide");
+      for (const b of document.querySelectorAll(".layouts button"))
+        b.setAttribute("aria-pressed", b.id === key);
+    };
   $("select").value = q.get("album") || "";
   for (const el of [$("select"), $("#fav")])
-    el.onchange = () => $("form").requestSubmit();
+    el.onchange = () => $(".tools").requestSubmit();
   try {
     const { images } = await api(
       "public/gallery" +
@@ -362,17 +411,21 @@ async function gallery() {
     } catch {}
   draw();
 }
+function empty(label, description, url, cta) {
+  return `<div class="empty"><div class="tag">${label}</div><p>${description}</p><a class="link" href="${url}">${cta} →</a></div>`;
+}
 function agenda(events) {
   return cards(
     events,
     (x) =>
-      `<article class="panel"><div class="label">${esc(date(x.start_date))} · ${status(x.status)}</div><h3>${esc(x.name)}</h3>${esc(x.championship)}<p>${esc([x.venue, x.circuit, x.region].filter(Boolean).join(" · "))}</p>${esc(x.description)}</article>`,
+      `<article class="panel"><div class="label">${esc(date(x.start_date))} · ${status(x.status)}</div><h3>${esc(x.name)}</h3>${esc(x.championship)}<p>${esc([x.venue, x.circuit, x.region].filter(Boolean).join(" · "))}</p>${esc(x.description)}<p><a href="/galeria?event=${encodeURIComponent(x.id)}">Fotografias da prova →</a></p></article>`,
     "Ainda não há provas publicadas.",
   );
 }
 async function home() {
   carousel();
-  const { events, live, gallery } = await api("public/home");
+  const { events, live, gallery, cover } = await api("public/home");
+  if (cover) carousel(cover);
   $("#agenda").innerHTML =
     (live.live
       ? section("Em pista", standings(live), "/classificacoes", "Acompanhar")
@@ -393,6 +446,9 @@ function standings({ session, standings: rows }) {
   const best = Math.min(...rows.map((x) => x.best_lap_ms ?? Infinity));
   const leader = rows[0];
   return (
+    (leader && Number.isFinite(best)
+      ? `<div class="podium"><div><small>Líder</small><b>${esc(leader.driver_name)}</b></div><div><small>Melhor volta · ${esc(rows.find((x) => x.best_lap_ms === best)?.driver_name)}</small><b>${ms(best)}</b></div><div><small>Em classificação</small><b>${rows.length}</b></div></div>`
+      : "") +
     `<h3>${esc(session.event_name)} · ${esc(session.name)}</h3><div class="label">${status(session.status)} · Provisório</div>` +
     table(
       "Pos.|N.º|Piloto|Equipa|Categoria|Voltas|Última|Melhor|Total|Diferença",
@@ -473,22 +529,47 @@ async function timing() {
 }
 async function start() {
   if (location.hostname.endsWith(".workers.dev"))
+    $('footer a[href="/admin/"]').href = "https://telmopartilhas.pt/admin/";
+  if (location.hostname.endsWith(".workers.dev"))
     document.querySelector('header a[href="/portal"]').href =
       "https://telmopartilhas.pt/portal";
   if (page === "index") return home();
   if (page === "galeria") return gallery();
-  if (page === "calendario")
-    root.innerHTML = agenda((await api("public/events")).events);
+  if (page === "calendario") {
+    const { events } = await api("public/events");
+    const start = events
+      .filter((e) => ["upcoming", "live"].includes(e.status))
+      .sort((a, b) => a.start_date.localeCompare(b.start_date));
+    const past = events.filter((e) => !start.includes(e));
+    root.innerHTML =
+      (start.length ? section("Em calendário", agenda(start)) : "") +
+        (past.length ? section("Arquivo", agenda(past)) : "") ||
+      empty(
+        "Calendário",
+        "Ainda não há datas publicadas. Consulta as reportagens de pista.",
+        "/reportagens",
+        "Ver reportagens",
+      );
+  }
   if (page === "classificacoes") return timing();
   if (page === "pilotos") {
     const { drivers } = await api("public/drivers");
+    if (!drivers.length) {
+      root.innerHTML = empty(
+        "Área de piloto",
+        "Ainda não há perfis públicos. Para pedir acesso à tua área de piloto, contacta o Telmo.",
+        "/servicos#contacto",
+        "Pedir acesso",
+      );
+      return;
+    }
     root.innerHTML =
       '<div class="tools"><input type="search" aria-label="Filtrar pilotos" placeholder="Nome, equipa ou número"></div><div id="list"></div>';
     const render = () =>
       ($("#list").innerHTML = cards(
         drivers.filter((x) =>
           normal([x.name, x.car_number, x.team, x.category].join(" ")).includes(
-            normal($("input").value),
+            normal($("#content input").value),
           ),
         ),
         (x) =>
@@ -497,7 +578,8 @@ async function start() {
           ? "Sem correspondências."
           : "Ainda não há pilotos publicados.",
       ));
-    $("input").oninput = render;
+    $("#content input").value = q.get("q") || "";
+    $("#content input").oninput = render;
     render();
   }
   if (page === "servicos" && /^(rx\d|[a-f0-9-]{36})$/i.test(q.get("foto"))) {
@@ -517,6 +599,62 @@ async function start() {
     $("#pedido").scrollIntoView();
   }
 }
+const finder = $("#searchBox"),
+  term = $("#searchBox input");
+const sources = Array.from(
+  document.querySelectorAll("nav a,header a[href='/portal']"),
+).map((a) => [a.textContent, a.getAttribute("href"), "Página"]);
+for (const photo of archive)
+  sources.push([photo.title, "/galeria?photo=" + photo.id, photo.album]);
+function suggest() {
+  const match = sources
+    .filter(([label, , group]) =>
+      normal(label + " " + group).includes(
+        normal(term.value).replace(/^#/, ""),
+      ),
+    )
+    .slice(0, 12);
+  $("#matches").innerHTML =
+    match
+      .map(
+        ([label, url, type]) =>
+          `<a href="${esc(url)}"><span>${esc(label)}</span><small>${esc(type)} →</small></a>`,
+      )
+      .join("") || "<p>Sem correspondências.</p>";
+}
+term.oninput = suggest;
+$("#dismiss").onclick = () => finder.close();
+let indexed = false;
+$("#find").onclick = async () => {
+  finder.showModal();
+  suggest();
+  term.focus();
+  if (indexed) return;
+  indexed = true;
+  await Promise.allSettled(
+    ["drivers", "events", "gallery"].map(async (k) => {
+      const data = await api("public/" + k);
+      for (const x of data[k === "gallery" ? "images" : k]) {
+        const url =
+          k === "drivers"
+            ? "/pilotos?q=" + encodeURIComponent(x.name)
+            : k === "events"
+              ? "/calendario"
+              : "/galeria?photo=" + encodeURIComponent(x.id);
+        sources.push([
+          x.name || x.title || x.event_name || "Fotografia",
+          url,
+          k === "drivers"
+            ? "Piloto " + x.car_number
+            : k === "events"
+              ? "Prova"
+              : "Fotografia",
+        ]);
+      }
+      suggest();
+    }),
+  );
+};
 start().catch(() => {
   if (page !== "index")
     root.innerHTML =

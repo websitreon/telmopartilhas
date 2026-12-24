@@ -20,6 +20,13 @@ with sync_playwright() as p:
    if path=='galeria':expect(a.locator('.photo')).to_have_count(10)
    if path=='':
     expect(a.locator('.tile')).to_have_count(3)
+    a.click('#find')
+    a.fill('#searchBox input','104')
+    expect(a.locator('#matches')).to_contain_text('Sousa')
+    a.click('#dismiss')
+    a.click('#expand')
+    expect(a.locator('dialog[open] img')).to_be_visible()
+    a.click('#close')
     a.click('#next')
     expect(a.locator('#slide')).to_have_text('02')
     if width<=1150:

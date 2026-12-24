@@ -14,14 +14,14 @@ const pages = {
   404: "Página não encontrada",
 };
 const social =
-  '<a rel="noopener noreferrer" target="_blank" href="https://www.instagram.com/telmo_partilhas_rx/">Instagram ↗</a><a rel="noopener noreferrer" target="_blank" href="https://www.facebook.com/TelmoPartilhasRX/">Facebook ↗</a>';
+  '<a rel="noopener noreferrer" target="_blank" href="https://www.instagram.com/telmo_partilhas_rx/">Instagram →</a><a rel="noopener noreferrer" target="_blank" href="https://www.facebook.com/TelmoPartilhasRX/">Facebook →</a>';
 const contact = `<section class="block" id="contacto"><div class="tag">Contacto</div><h2>Fala com o Telmo</h2><p>Envia uma mensagem pelo Instagram ou pelo Facebook. Para encontrar a tua fotografia, indica a prova, o número do carro e a categoria.</p><div class="actions">${social.replaceAll("<a ", '<a class="button outline" ')}</div></section>`;
 const stories = [
   [
     "lousada",
     4,
     "Lousada à primeira curva",
-    "À saída da reta, o arco do Euro RX de Portugal enquadra o pelotão. Na bancada, os olhos seguem os carros. A minha objetiva fica à espera de ver quem ocupa o espaço junto ao muro.",
+    "À saída da reta, o arco do Euro RX de Portugal enquadra o pelotão. Na bancada, os olhos seguem os carros. Na curva, o espaço junto ao muro desaparece em segundos.",
   ],
   [
     "terra",
@@ -37,14 +37,14 @@ const stories = [
   ],
 ];
 const copy = {
-  index: `<section class="block"><div class="head"><h2>Álbuns em destaque</h2><a class="link" href="/galeria">Ver todos →</a></div><div class="cards">${[
-    ["terra", 9, "Terra no ar"],
-    ["lousada", 5, "Lousada"],
-    ["limite", 2, "No limite"],
+  index: `<section class="block"><div class="head"><h2>Galerias <em>em destaque</em></h2><a class="link" href="/galeria">Toda a galeria →</a></div><div class="cards">${[
+    ["terra", 7, "Terra no ar"],
+    ["lousada", 4, "Lousada"],
+    ["limite", 8, "No limite"],
   ]
     .map(
       ([id, n, title], i) =>
-        `<a class="tile" href="/galeria?album=${id}"><img loading="lazy" src="/assets/rx/${n}-s.webp" alt=""><span class="label">0${i + 1} / Rallycross</span><h3>${title} →</h3></a>`,
+        `<a class="tile" href="/galeria?album=${id}"><img loading="lazy" src="/assets/rx/${n}-s.webp" alt=""><span class="label">Série 0${i + 1}</span><h3>${title}</h3><span class="open">→</span><small>${i === 1 ? 4 : 3} fotografias</small></a>`,
     )
     .join(
       "",
@@ -115,17 +115,17 @@ for (const [key, name] of Object.entries(pages)) {
 <html lang="pt-PT"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${title}</title><meta name="description" content="${name} — fotografia de automobilismo, provas e tempos de rallycross em Portugal.">
-<link rel="canonical" href="${url}"><meta property="og:url" content="${url}"><meta property="og:locale" content="pt_PT"><meta property="og:title" content="${title}"><meta property="og:image" content="https://telmopartilhas.pt/assets/rx/0.webp">
+<link rel="canonical" href="${url}"><meta property="og:url" content="${url}"><meta property="og:locale" content="pt_PT"><meta property="og:title" content="${title}"><meta property="og:image" content="https://telmopartilhas.pt/assets/rx/8.webp">
 <meta property="og:type" content="website"><meta name="theme-color" content="#0a0c0e">
 <link rel="icon" href="/assets/icon.png"><link rel="preload" href="/assets/display.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/css/rx.css">
-${key === "index" ? '<link rel="preload" as="image" href="/assets/rx/0.webp">' : ""}
+<link rel="stylesheet" href="/css/rx.css?v=grid3">
+${key === "index" ? '<link rel="preload" as="image" href="/assets/rx/8.webp">' : ""}
 ${["404", "portal"].includes(key) ? '<meta name="robots" content="noindex">' : ""}
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"Telmo Partilhas","url":"https://telmopartilhas.pt/"}</script>
 </head><body data-page="${key}">
 <a class="skip" href="#main">Saltar para o conteúdo</a>
 <header><div class="wrap bar">
-<a class="brand" href="/"><img alt="" src="/assets/mark.png">Telmo<span>Partilhas</span></a>
+<a class="brand" href="/"><img alt="" src="/assets/mark.png"><strong>Telmo<span>Partilhas</span></strong></a>
 <nav>${Object.entries(pages)
       .filter(
         ([k]) =>
@@ -136,19 +136,20 @@ ${["404", "portal"].includes(key) ? '<meta name="robots" content="noindex">' : "
           `<a ${k === key ? 'aria-current="page"' : ""} href="/${k === "index" ? "" : k}">${v}</a>`,
       )
       .join("")}</nav>
-<a href="/portal" class="button outline"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="7" r="4"/><path d="M4 22v-3a8 7 0 0116 0v3"/></svg> Área de piloto</a>
-<button id="menu" aria-label="Menu" aria-expanded="false">☰</button></div></header>
+<div class="shortcuts"><button id="find" aria-label="Pesquisar no site"><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg></button><a href="/portal" class="button outline"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="7" r="4"/><path d="M4 22v-3a8 7 0 0116 0v3"/></svg> Área de piloto</a>
+<button id="menu" aria-label="Menu" aria-expanded="false">☰</button></div></div></header><dialog id="searchBox" aria-label="Pesquisa"><div class="head"><h2>Pesquisar</h2><button id="dismiss" aria-label="Fechar pesquisa">×</button></div><form action="/galeria"><input type="search" name="q" aria-label="Texto a pesquisar" placeholder="Fotografia, piloto, prova ou página" autofocus><button class="primary">Pesquisar na galeria →</button></form><div id="matches"></div></dialog>
 <main id="main">${
       key === "index"
-        ? `<section class="hero"><img fetchpriority="high" id="cover" src="/assets/rx/0.webp" alt="Dois carros de rallycross numa nuvem de terra">
-<div class="wrap heroInner"><div><div class="tag" id="strap">Fotografia de automobilismo</div>
-<h1><span id="headline">Rallycross</span><br><em id="second">em foco.</em></h1>
-<div class="actions"><a class="button primary" href="/galeria">Explorar galeria <span>→</span></a><a class="button outline" href="/classificacoes"><i></i> Tempos</a></div></div>
-<div class="slider"><button id="prev" aria-label="Anterior">←</button><button id="next" aria-label="Seguinte">→</button><b id="slide">01</b><div class="line"></div>03 <span id="caption">Duelo na terra</span></div></div></section>`
-        : `<div class="wrap top"><div class="tag">Telmo Partilhas / Rallycross</div><h1>${name}</h1></div>`
+        ? `<section class="hero"><img fetchpriority="high" id="cover" src="/assets/rx/8.webp" alt="Automóvel número 104 em pista à noite">
+<div class="wrap heroInner"><div class="intro"><div class="tag" id="strap">Fotografia de automobilismo</div>
+<h1><span>Rallycross</span><br><em>sem filtros.</em></h1>
+<p>Da partida à bandeira de xadrez, pela objetiva de Telmo Partilhas.</p>
+<div class="actions"><a class="button primary" href="/galeria">Explorar galeria <span>→</span></a><a class="button outline" href="/classificacoes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18"><circle cx="12" cy="14" r="8"/><path d="M9 2h6m-3 0v4m0 8 4-4m2-2 2-2"/></svg>Tempos em pista</a></div></div>
+<div class="strip"><div class="slider"><button id="prev" aria-label="Anterior">←</button><button id="next" aria-label="Seguinte">→</button><b id="slide">01</b><div class="line"></div>03</div><div class="frames"><span id="caption" aria-live="polite">Sob os holofotes</span>${[8, 0, 4].map((n, i) => `<button data-frame="${i}" aria-label="Mostrar fotografia ${i + 1}"><img alt="" src="/assets/rx/${n}-s.webp"></button>`).join("")}<button id="expand" aria-label="Ampliar fotografia"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg></button></div></div></div></section>`
+        : `<div class="top" style="--art:url(/assets/rx/${{ galeria: 7, servicos: 3, pilotos: 6, reportagens: 9, calendario: 4, classificacoes: 8, portal: 5 }[key] ?? 2}.webp)"><div class="wrap"><div class="tag"><a href="/">Início</a> / Telmo Partilhas</div><h1>${name}</h1></div></div>`
     }
 <div id="content" class="wrap">${copy[key] || '<p role="status">A carregar…</p>'}</div></main>
-<footer><div class="wrap"><b>© Telmo Partilhas · ${new Date().getFullYear()}</b>${social}<a href="/servicos#contacto">Contacto</a><a href="/privacidade">Privacidade</a><a href="/cookies">Cookies</a><a href="/termos">Termos</a></div></footer>
-<script type="module" src="/js/site.js?v=rx1"></script>${key === "portal" ? '<script defer src="/js/portal.js?v=rx2"></script>' : ""}</body></html>`,
+<footer><div class="wrap"><img src="/assets/mark.png" alt="" width="50"><b>© Telmo Partilhas · ${new Date().getFullYear()}</b>${social}<a href="/servicos#contacto">Contacto</a><a href="/privacidade">Privacidade</a><a href="/cookies">Cookies</a><a href="/termos">Termos</a><a href="/admin/">Administração →</a></div></footer>
+<script type="module" src="/js/site.js?v=grid3"></script>${key === "portal" ? '<script defer src="/js/portal.js?v=rx2"></script>' : ""}</body></html>`,
   );
 }

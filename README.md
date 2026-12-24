@@ -1,13 +1,13 @@
-# Telmo Partilhas · Edição RX
+# Telmo Partilhas · Edição Paddock
 
 Versão compatível com a migração 0001 existente. Não requer uma nova base, importação de ficheiros nem migrações em produção. O ramo de desenvolvimento teste/plataforma-rx tem outro esquema e deve ser avaliado separadamente.
 
 ## Publicação
 
-1. Rever a pré-visualização do ramo rx, com leitura dos dados públicos e encaminhamento da área de piloto para o domínio oficial.
+1. Rever a pré-visualização do ramo paddock, com leitura dos dados públicos e encaminhamento da área de piloto para o domínio oficial.
 2. Confirmar no Cloudflare Access as políticas de proteção de /admin e /api/admin/* no domínio e limitar a lista ADMIN_EMAILS. Esta versão depende da autenticação do Access nesses percursos. Não usar a pré-visualização como painel.
 3. Integrar o pedido de alteração em main. Confirmar o resultado de Workers Builds e testar a navegação em https://telmopartilhas.pt/. Validar login e saída com uma conta de teste autorizada.
-4. Se houver regressão, em Workers & Pages → telmopartilhas → Deployments repor a versão de produção anterior e reverter a integração no GitHub. Este lançamento não altera o esquema.
+4. Se houver regressão, em Workers & Pages → telmopartilhas → Deployments repor a versão de produção anterior e reverter a integração no GitHub. A tabela adicional de capa pode ser preservada no recuo.
 
 ## Fotografia
 
@@ -130,3 +130,9 @@ A aplicação nova está na branch de trabalho e a D1/R2 novas estão preparadas
 A produção só muda quando a alteração for integrada na branch main e o
 Cloudflare Workers Build de produção tiver sucesso. A integração com o decoder
 físico depende do fabricante/protocolo utilizado nas provas.
+
+## Painel Paddock
+
+O rodapé liga a /admin/. O menu navega entre a visão geral, a capa, as fotografias e cinco áreas desportivas. Em Página inicial, escolher três fotografias distintas, rever o texto e usar Guardar e publicar. O pedido autenticado POST /api/admin/cover recebe first, second, intro, image0, image1 e image2 em JSON. Os IDs das imagens são referências do portefólio rx0 a rx9 ou identificadores de ficheiros públicos. O servidor valida as referências. A primeira gravação cria tp_home_cover na D1 existente e cada atualização grava a capa e uma entrada em audit_log na mesma transação. GET /api/public/home devolve cover ou null para a seleção editorial de origem.
+
+A pesquisa pública consulta páginas, fotografias, pilotos e provas publicados dentro dos limites da API. A cronometragem consulta a API a cada dez segundos com o separador visível. O gráfico do piloto agrupa as últimas 100 passagens válidas por sessão. O botão Ver site abre a página pública e mantém a sessão do Access.

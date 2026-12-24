@@ -1,12 +1,522 @@
-<!doctype html><html lang="pt-PT"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#0a0d0e"><title>Admin | Telmo Partilhas Rallycross</title><link rel="icon" href="/assets/telmo-logo.webp"><link rel="stylesheet" href="/css/admin.css"></head><body>
-<header class="admin-header"><a class="admin-brand" href="/"><img src="/assets/telmo-logo.webp" alt=""><span>TELMO <b>PARTILHAS</b><small>RALLYCROSS CONTROL</small></span></a><div class="admin-right"><span class="admin-secure">● ADMINISTRADOR AUTENTICADO VIA CLOUDFLARE ACCESS</span><a href="/" target="_blank">VER SITE ↗</a></div></header>
-<main class="admin-main"><section class="admin-heading"><div><p class="eyebrow">CONTROL ROOM / 01</p><h1>PAINEL DE <em>CONTROLO.</em></h1><p>Gestão de provas, pilotos, sessões, tempos e fotografias.</p></div><div class="system-health" id="system-health">A verificar infraestrutura...</div></section>
-<div class="admin-metrics" id="metrics"><article><small>PILOTOS</small><b>—</b></article><article><small>PROVAS</small><b>—</b></article><article><small>SESSÕES LIVE</small><b>—</b></article><article><small>VOLTAS REGISTADAS</small><b>—</b></article></div>
-<div class="admin-grid">
-<section class="admin-panel"><div class="panel-head"><div><p class="eyebrow">01 / PADDOCK</p><h2>CRIAR <em>PILOTO</em></h2></div><span class="panel-index">DRIVERS</span></div><form id="driver-form" class="admin-form"><label>Nome completo<input name="name" required maxlength="140"></label><div class="form-row"><label>Email<input name="email" type="email" required></label><label>Número<input name="car_number" maxlength="12"></label></div><div class="form-row"><label>Categoria<input name="category" value="Super Nacional"></label><label>Equipa<input name="team"></label></div><div class="form-row"><label>Telefone<input name="phone"></label><label>Palavra-passe inicial<input name="password" type="password" required minlength="10"></label></div><button class="admin-btn admin-btn-accent">CRIAR CONTA DE PILOTO ↗</button><p class="form-status" id="driver-status"></p></form><div class="admin-list" id="drivers-list"></div></section>
-<section class="admin-panel"><div class="panel-head"><div><p class="eyebrow">02 / CALENDÁRIO</p><h2>CRIAR <em>PROVA</em></h2></div><span class="panel-index">EVENTS</span></div><form id="event-form" class="admin-form"><label>Nome da prova<input name="name" required placeholder="Ex.: Rallycross de ..."></label><label>Campeonato<input name="championship" value="Campeonato Nacional de Rallycross"></label><div class="form-row"><label>Local<input name="venue"></label><label>Circuito<input name="circuit"></label></div><div class="form-row"><label>Região<input name="region"></label><label>País<input name="country" value="Portugal"></label></div><div class="form-row"><label>Data de início<input name="start_date" type="datetime-local" required></label><label>Data de fim<input name="end_date" type="datetime-local"></label></div><label>Descrição<textarea name="description" rows="2"></textarea></label><button class="admin-btn admin-btn-accent">CRIAR PROVA ↗</button><p class="form-status" id="event-status"></p></form><div class="admin-list" id="events-list"></div></section>
-<section class="admin-panel"><div class="panel-head"><div><p class="eyebrow">03 / DIREÇÃO DE PROVA</p><h2>CRIAR <em>SESSÃO</em></h2></div><span class="panel-index">SESSIONS</span></div><form id="session-form" class="admin-form"><label>Prova<select name="event_id" required id="session-event"><option value="">Escolher prova</option></select></label><div class="form-row"><label>Nome<input name="name" required placeholder="Treinos livres / Manga 1"></label><label>Tipo<select name="session_type"><option value="practice">Treinos</option><option value="qualifying">Qualificação</option><option value="heat">Manga</option><option value="semi_final">Meia-final</option><option value="final">Final</option><option value="race">Corrida</option></select></label></div><div class="form-row"><label>Critério de classificação<select name="classification_mode"><option value="laps_time">Voltas + tempo total</option><option value="best_lap">Melhor volta</option></select></label><label>Volta mínima (ms)<input name="minimum_lap_ms" type="number" min="8000" step="500" value="8000"></label></div><button class="admin-btn admin-btn-accent">CRIAR SESSÃO ↗</button><p class="form-status" id="session-status"></p></form><div class="admin-list" id="sessions-list"></div></section>
-<section class="admin-panel"><div class="panel-head"><div><p class="eyebrow">04 / INSCRIÇÕES</p><h2>ASSOCIAR <em>TRANSPONDER</em></h2></div><span class="panel-index">ENTRIES</span></div><form id="entry-form" class="admin-form"><label>Prova<select name="event_id" required id="entry-event"><option value="">Escolher prova</option></select></label><label>Piloto<select name="driver_id" required id="entry-driver"><option value="">Escolher piloto</option></select></label><div class="form-row"><label>Número do carro<input name="car_number"></label><label>Categoria<input name="category"></label></div><label>Código do transponder<input name="transponder_code" required placeholder="Código lido pelo decoder"></label><button class="admin-btn admin-btn-accent">REGISTAR INSCRIÇÃO ↗</button><p class="form-status" id="entry-status"></p></form><div class="admin-list" id="entries-list"></div></section>
-<section class="admin-panel"><div class="panel-head"><div><p class="eyebrow">05 / CRONOMETRAGEM</p><h2>REGISTAR <em>VOLTA MANUAL</em></h2></div><span class="panel-index">TIMING</span></div><form id="manual-lap-form" class="admin-form"><label>Sessão em direto<select name="session_id" required id="live-session"><option value="">Escolher sessão</option></select></label><label>Inscrição / piloto<select name="entry_id" required id="lap-entry"><option value="">Seleciona primeiro a sessão</option></select></label><div class="form-row"><label>Tempo da volta (segundos)<input name="lap_seconds" type="number" required min="1" max="3600" step="0.001" placeholder="Ex.: 48.327"></label><label>Nota<input name="note" placeholder="Opcional"></label></div><button class="admin-btn admin-btn-accent">GUARDAR PASSAGEM ↗</button><p class="form-status" id="lap-status"></p></form><div class="timing-note">A primeira passagem de transponder inicia a referência. A passagem seguinte gera a volta. O tempo mínimo configurado evita duplicações no loop.</div></section>
-<section class="admin-panel"><div class="panel-head"><div><p class="eyebrow">06 / MEDIA</p><h2>CARREGAR <em>FOTOGRAFIAS</em></h2></div><span class="panel-index">R2 STORAGE</span></div><form id="media-form" class="admin-form"><label>Ficheiros JPG, PNG ou WEBP<input name="file" type="file" multiple accept="image/jpeg,image/png,image/webp" required></label><label>Título<input name="title" maxlength="180" placeholder="Rallycross — Manga 1"></label><label>Legenda<input name="caption" maxlength="500"></label><label>Associar à prova (opcional)<select name="event_id" id="media-event"><option value="">Sem prova associada</option></select></label><label>Associar a piloto<select name="driver_id" id="media-driver"></select></label><label class="check-label"><input name="is_public" type="checkbox"> Publicar na galeria pública (opcional)</label><small class="upload-privacy-note">Por defeito, a fotografia fica privada. Marca esta opção apenas quando quiseres publicá-la.</small><button class="admin-btn admin-btn-accent">CARREGAR PARA R2 ↗</button><p class="form-status" id="media-status"></p></form><div class="admin-list" id="media-list"></div></section>
-</div></main><footer class="admin-footer"><span>TELMO PARTILHAS / RALLYCROSS CONTROL</span><span>ADMINISTRADOR: WEBSITREON@GMAIL.COM</span><a href="/">SAIR DO PAINEL ↗</a></footer><script src="/js/admin.js?v=rx2" defer></script></body></html>
+<!doctype html>
+<html lang="pt-PT">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="robots" content="noindex,nofollow" />
+    <meta name="theme-color" content="#0a0d0e" />
+    <title>Admin | Telmo Partilhas Rallycross</title>
+    <link rel="icon" href="/assets/icon.png" />
+    <link rel="stylesheet" href="/css/admin.css?v=3" />
+  </head>
+  <body>
+    <aside>
+      <a href="/" class="brand"
+        ><img src="/assets/mark.png" alt="" />Telmo<span>Partilhas</span></a
+      >
+      <nav>
+        <a href="#resumo"
+          ><svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.7"
+            stroke-linejoin="round"
+          >
+            <path d="M3 3h7v7H3ZM14 3h7v7h-7ZM3 14h7v7H3ZM14 14h7v7h-7Z" /></svg
+          >Visão geral</a
+        ><small>Publicação</small
+        ><a href="#capa"
+          ><svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.7"
+            stroke-linejoin="round"
+          >
+            <path d="M3 4h18v16H3ZM3 9h18M10 9v11" /></svg
+          >Página inicial</a
+        ><a href="#fotografias"
+          ><svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.7"
+            stroke-linejoin="round"
+          >
+            <path
+              d="M3 6h5l2-3h4l2 3h5v15H3ZM16 13a4 4 0 1 1-8 0 4 4 0 0 1 8 0"
+            /></svg
+          >Fotografias</a
+        ><small>Competição</small
+        ><a href="#pilotos"
+          ><svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.7"
+            stroke-linejoin="round"
+          >
+            <path
+              d="M4 21v-3a8 6 0 0 1 16 0v3 M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0"
+            /></svg
+          >Pilotos</a
+        ><a href="#provas"
+          ><svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.7"
+            stroke-linejoin="round"
+          >
+            <path d="M3 5h18v16H3ZM7 2v6m10-6v6M3 11h18" /></svg
+          >Provas</a
+        ><a href="#inscricoes"
+          ><svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.7"
+            stroke-linejoin="round"
+          >
+            <path d="M4 4h16v16H4ZM8 12l3 3 5-6" /></svg
+          >Inscrições</a
+        ><a href="#sessoes"
+          ><svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.7"
+            stroke-linejoin="round"
+          >
+            <path d="M5 22V3h14l-3 5 3 5H5" /></svg
+          >Sessões</a
+        ><a href="#tempos"
+          ><svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.7"
+            stroke-linejoin="round"
+          >
+            <path
+              d="M20 14a8 8 0 1 1-16 0 8 8 0 0 1 16 0M9 2h6m-3 0v4m0 8 4-4"
+            /></svg
+          >Cronometragem</a
+        >
+      </nav>
+      <a href="/" class="exit">Ver site →</a>
+    </aside>
+    <main>
+      <header>
+        <div>
+          <small>Telmo Partilhas / Administração</small>
+          <h1>Visão geral</h1>
+        </div>
+        <div class="state">
+          <span id="system-health" role="status">A verificar serviços…</span
+          ><button id="refresh" aria-label="Atualizar dados">↻</button>
+        </div>
+      </header>
+      <section id="resumo">
+        <div id="metrics"></div>
+        <div class="dash">
+          <article class="feature">
+            <small>Gestão de fotografia</small>
+            <h2>Da pista<br />para a galeria.</h2>
+            <a href="#fotografias" class="btn">Carregar fotografias →</a>
+          </article>
+          <article class="jumps">
+            <h3>Ações rápidas</h3>
+            <a href="#capa">Editar a página inicial <b>→</b></a
+            ><a href="#pilotos">Criar piloto <b>→</b></a
+            ><a href="#provas">Adicionar prova <b>→</b></a
+            ><a href="#tempos">Registar volta <b>→</b></a>
+          </article>
+        </div>
+        <div class="dash">
+          <article>
+            <h3>Próximas provas</h3>
+            <div id="upcoming"></div>
+          </article>
+          <article>
+            <h3>Sessões em pista</h3>
+            <div id="current"></div>
+          </article>
+        </div>
+        <article>
+          <h3>Últimos carregamentos</h3>
+          <div id="recent"></div>
+        </article>
+      </section>
+      <section hidden id="capa">
+        <form id="cover-form">
+          <article>
+            <h3>Texto da capa</h3>
+            <div class="form-row">
+              <label
+                >Primeira linha<input
+                  name="first"
+                  required
+                  maxlength="12" /></label
+              ><label
+                >Segunda linha<input name="second" required maxlength="12"
+              /></label>
+            </div>
+            <label
+              >Apresentação<textarea
+                name="intro"
+                required
+                maxlength="110"
+              ></textarea>
+            </label>
+            <div id="choices"></div>
+            <button class="btn">Guardar e publicar</button>
+            <p id="cover-status" role="status"></p>
+          </article>
+          <article>
+            <h3>Pré-visualização</h3>
+            <div id="mini">
+              <strong></strong>
+              <p></p>
+            </div>
+            <p>
+              Escolhe três imagens diferentes. Só as fotografias públicas estão
+              disponíveis.
+            </p>
+          </article>
+        </form>
+      </section>
+      <section class="admin-panel" id="pilotos" hidden>
+        <article>
+          <div class="panel-head">
+            <div>
+              <p class="eyebrow">01 / PADDOCK</p>
+              <h2>CRIAR <em>PILOTO</em></h2>
+            </div>
+            <span class="panel-index">DRIVERS</span>
+          </div>
+          <form id="driver-form" class="admin-form">
+            <label
+              >Nome completo<input name="name" required maxlength="140"
+            /></label>
+            <div class="form-row">
+              <label>Email<input name="email" type="email" required /></label
+              ><label>Número<input name="car_number" maxlength="12" /></label>
+            </div>
+            <div class="form-row">
+              <label
+                >Categoria<input
+                  name="category"
+                  value="Super Nacional" /></label
+              ><label>Equipa<input name="team" /></label>
+            </div>
+            <div class="form-row">
+              <label>Telefone<input name="phone" /></label
+              ><label
+                >Palavra-passe inicial<input
+                  name="password"
+                  type="password"
+                  required
+                  minlength="10"
+              /></label>
+            </div>
+            <button class="admin-btn admin-btn-accent">
+              CRIAR CONTA DE PILOTO →
+            </button>
+            <p class="form-status" id="driver-status"></p>
+          </form>
+        </article>
+        <article>
+          <h3>Pilotos</h3>
+          <input
+            class="filter"
+            type="search"
+            aria-label="Filtrar Pilotos"
+            placeholder="Filtrar lista…"
+          />
+          <div class="admin-list" id="drivers-list"></div>
+        </article>
+      </section>
+      <section class="admin-panel" id="provas" hidden>
+        <article>
+          <div class="panel-head">
+            <div>
+              <p class="eyebrow">02 / CALENDÁRIO</p>
+              <h2>CRIAR <em>PROVA</em></h2>
+            </div>
+            <span class="panel-index">EVENTS</span>
+          </div>
+          <form id="event-form" class="admin-form">
+            <label
+              >Nome da prova<input
+                name="name"
+                required
+                placeholder="Ex.: Rallycross de ..." /></label
+            ><label
+              >Campeonato<input
+                name="championship"
+                value="Campeonato Nacional de Rallycross"
+            /></label>
+            <div class="form-row">
+              <label>Local<input name="venue" /></label
+              ><label>Circuito<input name="circuit" /></label>
+            </div>
+            <div class="form-row">
+              <label>Região<input name="region" /></label
+              ><label>País<input name="country" value="Portugal" /></label>
+            </div>
+            <div class="form-row">
+              <label
+                >Data de início<input
+                  name="start_date"
+                  type="datetime-local"
+                  required /></label
+              ><label
+                >Data de fim<input name="end_date" type="datetime-local"
+              /></label>
+            </div>
+            <label
+              >Descrição<textarea name="description" rows="2"></textarea></label
+            ><button class="admin-btn admin-btn-accent">CRIAR PROVA →</button>
+            <p class="form-status" id="event-status"></p>
+          </form>
+        </article>
+        <article>
+          <h3>Provas</h3>
+          <input
+            class="filter"
+            type="search"
+            aria-label="Filtrar Provas"
+            placeholder="Filtrar lista…"
+          />
+          <div class="admin-list" id="events-list"></div>
+        </article>
+      </section>
+      <section class="admin-panel" id="sessoes" hidden>
+        <article>
+          <div class="panel-head">
+            <div>
+              <p class="eyebrow">03 / DIREÇÃO DE PROVA</p>
+              <h2>CRIAR <em>SESSÃO</em></h2>
+            </div>
+            <span class="panel-index">SESSIONS</span>
+          </div>
+          <form id="session-form" class="admin-form">
+            <label
+              >Prova<select name="event_id" required id="session-event">
+                <option value="">Escolher prova</option>
+              </select></label
+            >
+            <div class="form-row">
+              <label
+                >Nome<input
+                  name="name"
+                  required
+                  placeholder="Treinos livres / Manga 1" /></label
+              ><label
+                >Tipo<select name="session_type">
+                  <option value="practice">Treinos</option>
+                  <option value="qualifying">Qualificação</option>
+                  <option value="heat">Manga</option>
+                  <option value="semi_final">Meia-final</option>
+                  <option value="final">Final</option>
+                  <option value="race">Corrida</option>
+                </select></label
+              >
+            </div>
+            <div class="form-row">
+              <label
+                >Critério de classificação<select name="classification_mode">
+                  <option value="laps_time">Voltas + tempo total</option>
+                  <option value="best_lap">Melhor volta</option>
+                </select></label
+              ><label
+                >Volta mínima (ms)<input
+                  name="minimum_lap_ms"
+                  type="number"
+                  min="8000"
+                  step="500"
+                  value="8000"
+              /></label>
+            </div>
+            <button class="admin-btn admin-btn-accent">CRIAR SESSÃO →</button>
+            <p class="form-status" id="session-status"></p>
+          </form>
+        </article>
+        <article>
+          <h3>Sessões</h3>
+          <input
+            class="filter"
+            type="search"
+            aria-label="Filtrar Sessões"
+            placeholder="Filtrar lista…"
+          />
+          <div class="admin-list" id="sessions-list"></div>
+        </article>
+      </section>
+      <section class="admin-panel" id="inscricoes" hidden>
+        <article>
+          <div class="panel-head">
+            <div>
+              <p class="eyebrow">04 / INSCRIÇÕES</p>
+              <h2>ASSOCIAR <em>TRANSPONDER</em></h2>
+            </div>
+            <span class="panel-index">ENTRIES</span>
+          </div>
+          <form id="entry-form" class="admin-form">
+            <label
+              >Prova<select name="event_id" required id="entry-event">
+                <option value="">Escolher prova</option>
+              </select></label
+            ><label
+              >Piloto<select name="driver_id" required id="entry-driver">
+                <option value="">Escolher piloto</option>
+              </select></label
+            >
+            <div class="form-row">
+              <label>Número do carro<input name="car_number" /></label
+              ><label>Categoria<input name="category" /></label>
+            </div>
+            <label
+              >Código do transponder<input
+                name="transponder_code"
+                required
+                placeholder="Código lido pelo decoder" /></label
+            ><button class="admin-btn admin-btn-accent">
+              REGISTAR INSCRIÇÃO →
+            </button>
+            <p class="form-status" id="entry-status"></p>
+          </form>
+        </article>
+        <article>
+          <h3>Inscrições</h3>
+          <input
+            class="filter"
+            type="search"
+            aria-label="Filtrar Inscrições"
+            placeholder="Filtrar lista…"
+          />
+          <div class="admin-list" id="entries-list"></div>
+        </article>
+      </section>
+      <section class="admin-panel" id="tempos" hidden>
+        <article>
+          <div class="panel-head">
+            <div>
+              <p class="eyebrow">05 / CRONOMETRAGEM</p>
+              <h2>REGISTAR <em>VOLTA MANUAL</em></h2>
+            </div>
+            <span class="panel-index">TIMING</span>
+          </div>
+          <form id="manual-lap-form" class="admin-form">
+            <label
+              >Sessão em direto<select
+                name="session_id"
+                required
+                id="live-session"
+              >
+                <option value="">Escolher sessão</option>
+              </select></label
+            ><label
+              >Inscrição / piloto<select
+                name="entry_id"
+                required
+                id="lap-entry"
+              >
+                <option value="">Seleciona primeiro a sessão</option>
+              </select></label
+            >
+            <div class="form-row">
+              <label
+                >Tempo da volta (segundos)<input
+                  name="lap_seconds"
+                  type="number"
+                  required
+                  min="1"
+                  max="3600"
+                  step="0.001"
+                  placeholder="Ex.: 48.327" /></label
+              ><label>Nota<input name="note" placeholder="Opcional" /></label>
+            </div>
+            <button class="admin-btn admin-btn-accent">
+              GUARDAR PASSAGEM →
+            </button>
+            <p class="form-status" id="lap-status"></p>
+          </form>
+        </article>
+        <article>
+          <h3>Passagens em direto</h3>
+          <div id="laps"></div>
+          <div class="timing-note">
+            A primeira passagem de transponder inicia a referência. A passagem
+            seguinte gera a volta. O tempo mínimo configurado evita duplicações
+            no loop.
+          </div>
+        </article>
+      </section>
+      <section class="admin-panel" id="fotografias" hidden>
+        <article>
+          <div class="panel-head">
+            <div>
+              <p class="eyebrow">06 / MEDIA</p>
+              <h2>CARREGAR <em>FOTOGRAFIAS</em></h2>
+            </div>
+            <span class="panel-index">R2 STORAGE</span>
+          </div>
+          <form id="media-form" class="admin-form">
+            <label
+              >Ficheiros JPG, PNG ou WEBP<input
+                name="file"
+                id="files"
+                type="file"
+                multiple
+                accept="image/jpeg,image/png,image/webp"
+                required
+            /></label>
+            <div id="uploads"></div>
+            <label
+              >Título<input
+                name="title"
+                maxlength="180"
+                placeholder="Rallycross — Manga 1" /></label
+            ><label>Legenda<input name="caption" maxlength="500" /></label
+            ><label
+              >Associar à prova (opcional)<select
+                name="event_id"
+                id="media-event"
+              >
+                <option value="">Sem prova associada</option>
+              </select></label
+            ><label
+              >Associar a piloto<select
+                name="driver_id"
+                id="media-driver"
+              ></select></label
+            ><label class="check-label"
+              ><input name="is_public" type="checkbox" /> Publicar na galeria
+              pública (opcional)</label
+            ><small class="upload-privacy-note"
+              >Por defeito, a fotografia fica privada. Marca esta opção apenas
+              quando quiseres publicá-la.</small
+            ><button class="admin-btn admin-btn-accent">
+              Carregar fotografias →
+            </button>
+            <p class="form-status" id="media-status"></p>
+          </form>
+        </article>
+        <article>
+          <h3>Fotografias</h3>
+          <input
+            class="filter"
+            type="search"
+            aria-label="Filtrar Fotografias"
+            placeholder="Filtrar lista…"
+          />
+          <div class="admin-list" id="media-list"></div>
+        </article>
+      </section>
+    </main>
+    <script src="/js/admin.js?v=3" defer></script>
+  </body>
+</html>
