@@ -1,7 +1,3 @@
--- Telmo Partilhas Rallycross — schema novo e independente.
--- Executar apenas na nova D1 `telmo-partilhas-rx-db`.
-PRAGMA foreign_keys = ON;
-
 CREATE TABLE IF NOT EXISTS drivers (
   id TEXT PRIMARY KEY,
   name TEXT NOT NULL,
