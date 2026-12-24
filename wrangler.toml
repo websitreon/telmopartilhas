@@ -1,14 +1,10 @@
-name = "telmo-partilhas-rallycross"
+name = "telmopartilhas-preview"
 main = "src/worker.js"
 compatibility_date = "2026-12-24"
-# Primeiro deploy em workers.dev para testes. Só ligar o domínio quando a migração estiver aprovada.
-workers_dev = true
 
-# PRODUÇÃO: quando o novo site estiver validado, desligar o domínio do Worker antigo,
-# descomentar o bloco abaixo e mudar workers_dev para false.
-# [[routes]]
-# pattern = "telmopartilhas.pt"
-# custom_domain = true
+# Ambiente temporário de testes. O repositório GitHub continua a ser
+# websitreon/telmopartilhas. O Worker de produção/domínio permanece intacto.
+workers_dev = true
 
 [assets]
 directory = "./public"
