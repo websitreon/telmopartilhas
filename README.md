@@ -2,6 +2,15 @@
 
 Versão de testes da plataforma. A base recuperável é o commit [8d395b2](https://github.com/websitreon/telmopartilhas/commit/8d395b2927390636c80a01b2f7f6904971596b44). O domínio de produção continua sob gestão do painel Cloudflare.
 
+## Abrir no Windows
+
+1. Descarrega o ZIP da branch de testes e escolhe **Extrair tudo**. Usa uma pasta tua, por exemplo Documentos.
+2. Com Node.js 24 ou superior instalado, abre `INICIAR.cmd` dentro da pasta extraída. O ficheiro instala as dependências fixadas no projeto e usa o Wrangler do computador para consultar o Worker, o bucket R2 e a base D1. Não envia o relatório para ninguém.
+3. Aguarda a abertura de [127.0.0.1:8787](http://127.0.0.1:8787). Mantém a janela aberta durante o teste. Para terminar usa Ctrl+C. A administração continua protegida por Cloudflare Access.
+4. Consulta `estado-cloudflare.txt` na mesma pasta. Só inclui estados e nomes das migrações, sem tokens, emails ou conteúdo das tabelas. «Por confirmar» pode significar uma migração aplicada manualmente. Não a voltes a executar sem conferir o esquema.
+
+A pré-visualização usa D1 e R2 locais. O arranque não executa migrações remotas, não cria recursos na conta e não publica o site. Se quiseres apenas executar o site sem consultar a Cloudflare, usa os comandos abaixo.
+
 ## Arranque local
 
 Usa Node 24, npm e Git. Na raiz do projeto executa
@@ -39,9 +48,13 @@ Acede a `/classificacoes?id=s`. A prova e os pilotos da demonstração estão id
 3. Cria o campeonato, a época, as categorias, o circuito e as equipas. Liga a prova à época e preenche o nome de campeonato e circuito para apresentação. Regista pilotos, números e inscrições. Para maior segurança gera uma palavra-passe inicial aleatória longa e entrega uma ligação de recuperação ao titular verificado. O pedido de conta em Serviços é manual e depende de aprovação.
 4. Em Pontuação, cria uma escala por época e tipo de sessão. Exemplo de formato `25,18,15,12`. Sem escala a sessão não atribui pontos. Confirma o regulamento antes de validar. O desempate da sessão pode usar a melhor volta ou a grelha. A classificação geral ordena por pontos, vitórias e melhor volta.
 5. Cria uma sessão, escolhe o modo, o estado e a bandeira. Sem grelha, contam todas as inscrições da prova. Se a preencheres, insere todos os participantes antes da primeira volta. Em Voltas usa milissegundos, marca Válida e regista a Joker Lap. Corrige tempos editando a volta. Em Penalizações indica tempo, dedução de pontos e motivo. Usa a grelha para DNS, DNF ou DSQ.
-6. Termina a sessão, confere a classificação provisória e valida em Sessões. Para corrigir resultados reabre, corrige e valida de novo. A reabertura retira a sessão da classificação até nova validação. A auditoria conserva a ação e a data, sem guardar todas as versões da tabela.
+6. Termina a sessão, confere a classificação provisória e valida em Sessões. Para corrigir resultados reabre, corrige e valida de novo. A reabertura retira a sessão da classificação até nova validação. Em Sessões → Histórico podes consultar as últimas 20 versões retiradas após a aplicação de 0004. A notificação do piloto indica quando a sessão está em revisão. A nova validação atualiza a mesma notificação.
 7. Em Álbuns cria a coleção e marca Em destaque. Em Fotografias carrega JPEG, PNG ou WebP, escolhe álbum, piloto e permissões. Verifica o destino antes de tornar pública uma fotografia. A marca de água só afeta novas cópias WebP. Arquivar oculta, mantendo os dados. Só um superadministrador pode eliminar definitivamente um novo carregamento previamente arquivado. Uma imagem incluída no Git continua acessível pelo seu URL estático mesmo arquivada.
 8. Mensagens recebe contactos, pedidos RGPD, reportagens e intenções de compra. Notificações envia mensagens no portal. Não existe envio de correio nem cobrança automática.
+
+## Comparar pilotos
+
+Na página Pilotos, a secção Frente a frente aparece quando há resultados oficiais. Seleciona época, categoria e dois pilotos. A comparação por prova usa apenas provas em comum. A melhor volta da época pode ter sido obtida em circuitos diferentes.
 
 ## Verificação
 

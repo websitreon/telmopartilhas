@@ -8,3 +8,4 @@ node_modules
 backup/
 dist/
 wrangler.stage.toml
+estado-cloudflare.txt
