@@ -510,11 +510,11 @@ export default {
     try {
       const url = new URL(request.url);
       if(env.MAINTENANCE==='on'){
-        if(url.hostname==='telmopartilhas.pt' && url.pathname==='/admin') return Response.redirect(url.origin+'/admin/',302);
         const privateSite=await preview(request,env,url,route);
         if(privateSite)return withSecurity(privateSite);
         return withSecurity(await maintenance(request,env,url,requireAdmin,route));
       }
+      if (url.pathname === '/admin/painel/' && request.method === 'GET') return Response.redirect('https://telmopartilhas.pt/admin/',302);
       if (url.hostname.endsWith('.workers.dev') && url.hostname !== 'telmopartilhas.websitreon.workers.dev') {
         if (url.pathname === '/portal' || url.pathname === '/portal.html') return Response.redirect('https://telmopartilhas.pt/portal',302);
         if (url.pathname.startsWith('/admin') || (url.pathname.startsWith('/api/') &&

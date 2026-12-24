@@ -30,6 +30,38 @@ export function unavailable(request, path, message = "", status = 503) {
   );
 }
 
+// A entrada fica sob /admin/* tal como a API privada do painel.
+export function adminEntry() {
+  return new Response(null, {
+    status: 302,
+    headers: {
+      Location: "https://telmopartilhas.pt/admin/painel/",
+      "Cache-Control": "private, no-store",
+    },
+  });
+}
+
+function adminDenied(request) {
+  const message = request.headers.get("Cf-Access-Authenticated-User-Email")
+    ? "Esta conta não tem permissão para gerir o site. Abre o painel numa janela privada com o email autorizado."
+    : "O site não recebeu a identificação do Cloudflare Access. Se não apareceu o pedido de início de sessão, verifica a configuração de acesso ao painel na Cloudflare.";
+  const page =
+    notice.split("<small>")[0].replace("Em manutenção", "Administração") +
+    `<small>Administração</small><h1>Acesso<br><strong>reservado</strong></h1><p>${message}</p>
+    <p style="margin-top:20px">A palavra-passe de manutenção abre apenas a pré-visualização.</p>
+    <p style="margin-top:30px"><a style="color:#24dbce" href="/admin/painel/">Tentar novamente</a> · <a style="color:white" href="/">Voltar ao site</a></p></main></body></html>`;
+  return new Response(request.method === "HEAD" ? null : page, {
+    status: 403,
+    headers: {
+      "Content-Type": "text/html; charset=utf-8",
+      "Cache-Control": "private, no-store",
+      "X-Robots-Tag": "noindex",
+      "Content-Security-Policy":
+        "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'",
+    },
+  });
+}
+
 // Never send a public request to ASSETS by default during maintenance.
 export async function maintenance(request, env, url, authorize, route) {
   const path = url.pathname;
@@ -45,15 +77,35 @@ export async function maintenance(request, env, url, authorize, route) {
     ].includes(path)
   )
     return env.ASSETS.fetch(request);
+  const entry =
+    read &&
+    [
+      "/admin",
+      "/admin/",
+      "/admin/index.html",
+      "/admin/painel",
+      "/admin/painel/",
+    ].includes(path);
   if (
-    url.hostname !== "telmopartilhas.pt" ||
-    !path.startsWith("/admin/") ||
-    !(await authorize(request, env))
+    entry &&
+    (url.hostname !== "telmopartilhas.pt" || path !== "/admin/painel/")
   )
+    return adminEntry();
+  if (url.hostname !== "telmopartilhas.pt" || !path.startsWith("/admin/"))
     return unavailable(request, path);
-
-  if (read && (path === "/admin/" || path === "/admin/index.html")) {
-    const page = await env.ASSETS.fetch(request);
+  if (!(await authorize(request, env))) {
+    if (entry) return adminDenied(request);
+    if (path.startsWith("/admin/painel/api/"))
+      return Response.json(
+        { ok: false, error: "Volta a iniciar sessão no Cloudflare Access." },
+        { status: 403, headers: { "Cache-Control": "private, no-store" } },
+      );
+    return unavailable(request, path);
+  }
+  if (entry) {
+    const page = await env.ASSETS.fetch(
+      new Request(new URL("/admin/", url), request),
+    );
     if (!page.ok || request.method === "HEAD") return page;
     const tagged = new HTMLRewriter()
       .on("body", {
