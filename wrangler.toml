@@ -1,10 +1,11 @@
-name = "telmopartilhas-preview"
+name = "telmopartilhas"
 main = "src/worker.js"
 compatibility_date = "2026-12-24"
 
-# Ambiente temporário de testes. O repositório GitHub continua a ser
-# websitreon/telmopartilhas. O Worker de produção/domínio permanece intacto.
-workers_dev = true
+# Publicação no Worker existente telmopartilhas.
+# As rotas e o domínio já associados são mantidos no Cloudflare Dashboard.
+workers_dev = false
+keep_vars = true
 
 [assets]
 directory = "./public"
@@ -15,7 +16,7 @@ not_found_handling = "404-page"
 [[d1_databases]]
 binding = "DB"
 database_name = "telmo-partilhas-rx-db"
-database_id = "REPLACE_WITH_NEW_D1_DATABASE_ID"
+database_id = "a1c448c5-903d-4fbd-a488-26a9f622f24b"
 migrations_dir = "migrations"
 
 [[r2_buckets]]
