@@ -4,6 +4,7 @@ import { existsSync, readFileSync } from 'node:fs';
 const files = [
   'src/worker.js',
   'public/js/site.js',
+  'public/js/results.js',
   'public/js/portal.js',
   'public/js/admin.js'
 ];
@@ -29,3 +30,4 @@ for(const file of ['index','galeria','pilotos','calendario','classificacoes','se
  if(!html.includes('instagram.com/telmo_partilhas_rx/')||!html.includes('facebook.com/TelmoPartilhasRX/'))throw Error('Faltam contactos');
 }
 for(let n=0;n<10;n++)for(const size of ['','-s'])if(!existsSync('public/assets/rx/'+n+size+'.webp'))throw Error('Fotografia em falta');
+execFileSync(process.execPath, ['tests/results.mjs'], {stdio:'inherit'});

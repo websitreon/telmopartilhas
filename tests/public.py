@@ -12,9 +12,9 @@ with sync_playwright() as p:
    r=a.goto('http://127.0.0.1:8787/'+path)
    assert r.ok,path
    if path=='classificacoes':
-    expect(a.locator('tbody tr')).to_have_count(2)
-    a.select_option('select',index=1)
-    expect(a.locator('tbody tr').first).to_contain_text('0:40.050')
+    expect(a.locator('#timing tbody tr')).to_have_count(2)
+    a.select_option('#timingSession',index=1)
+    expect(a.locator('#timing tbody tr').first).to_contain_text('0:40.050')
    if path=='pilotos':expect(a.locator('#list .panel')).to_have_count(2)
    if path=='portal':expect(a.locator('#driver-login')).to_be_visible()
    if path=='galeria':expect(a.locator('.photo')).to_have_count(10)

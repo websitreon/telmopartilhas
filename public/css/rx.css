@@ -1104,3 +1104,181 @@ output {
     );
   }
 }
+/* Arquivo de provas */
+.season-list a {
+  display: grid;
+  align-items: center;
+  gap: 14px;
+  grid-template-columns: 130px 1fr 1fr auto;
+  border-top: 1px solid var(--line);
+  padding: 22px 4px;
+}
+.season-list strong {
+  font:
+    26px Track,
+    sans-serif;
+  text-transform: uppercase;
+}
+.season-list small,
+.race-note,
+.finals td:nth-child(2) {
+  color: var(--dim);
+}
+.season-list a:hover,
+.race a:hover {
+  color: var(--a);
+  text-decoration: underline;
+}
+.season-list a span:last-child,
+.race a,
+.race-info a {
+  color: var(--a);
+  font-size: 14px;
+}
+.race-filters,
+.finals {
+  display: grid;
+  gap: 18px;
+  align-items: start;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.race-filters {
+  grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+  align-items: end;
+}
+.race-filters label {
+  min-width: 0;
+}
+.race-info,
+.best-lap,
+.maps div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 14px;
+}
+.race-info {
+  margin-top: 24px;
+}
+.race-note {
+  font-size: 14px;
+  margin: 6px 0;
+}
+.race {
+  margin-top: 44px;
+}
+.race .head,
+#archive26 > .head {
+  flex-wrap: wrap;
+  gap: 14px;
+}
+.finals h3 {
+  margin: 0 0 16px;
+}
+.finals h3 a {
+  font: inherit;
+  color: white;
+}
+.finals table {
+  white-space: normal;
+}
+.finals td,
+.finals th {
+  padding: 10px 6px;
+  font-size: 14px;
+}
+.finals th {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.finals td:first-child,
+.finals td:nth-child(2) {
+  width: 10%;
+}
+.finals :is(th, td):last-child {
+  text-align: right;
+  white-space: nowrap;
+}
+.finals td a {
+  color: white;
+  font-weight: bold;
+}
+.finals tr.matched {
+  background: #1cdbcd21;
+  box-shadow: inset 2px 0 var(--a);
+}
+.best-lap {
+  color: var(--o);
+  padding: 16px 0;
+  font-variant-numeric: tabular-nums;
+}
+.maps {
+  border-top: 1px solid var(--line);
+}
+.maps summary {
+  cursor: pointer;
+  color: var(--a);
+  padding-top: 14px;
+  font-weight: bold;
+}
+.maps div {
+  margin-top: 14px;
+  justify-content: flex-start;
+}
+.maps b {
+  width: 100px;
+}
+#direto {
+  scroll-margin-top: 78px;
+}
+#direto label {
+  margin-top: 22px;
+}
+@media (max-width: 1000px) {
+  .finals {
+    grid-template-columns: 100%;
+  }
+  .race-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .season-list a {
+    grid-template-columns: 110px 1fr auto;
+  }
+  .season-list small {
+    display: none;
+  }
+}
+@media (max-width: 600px) {
+  .season-list a {
+    grid-template-columns: 1fr auto;
+    gap: 6px;
+  }
+  .season-list strong {
+    grid-row: 2;
+    grid-column: 1/-1;
+  }
+  .race-filters {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 10px;
+  }
+  .race-filters label:nth-child(-n + 2) {
+    grid-column: 1/-1;
+  }
+  .finals .panel {
+    padding: 13px;
+  }
+  .finals td,
+  .finals th {
+    padding: 10px 3px;
+    font-size: 12px;
+  }
+  .finals th {
+    font-size: 10px;
+  }
+  .finals td a {
+    font-size: 13px;
+  }
+}

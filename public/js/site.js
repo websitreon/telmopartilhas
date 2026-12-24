@@ -1,3 +1,4 @@
+import { schedule, indexResults, results } from "./results.js";
 const $ = (s) => document.querySelector(s),
   root = $("#content"),
   esc = (v) =>
@@ -428,7 +429,12 @@ async function home() {
   if (cover) carousel(cover);
   $("#agenda").innerHTML =
     (live.live
-      ? section("Em pista", standings(live), "/classificacoes", "Acompanhar")
+      ? section(
+          "Em pista",
+          standings(live),
+          "/classificacoes#direto",
+          "Acompanhar",
+        )
       : "") +
     (gallery.length
       ? section(
@@ -437,6 +443,7 @@ async function home() {
           "/galeria",
         )
       : "") +
+    section("Resultados 2026", schedule(3), "/classificacoes?prova=") +
     (events.length
       ? section("Provas", agenda(events.slice(0, 3)), "/calendario")
       : "");
@@ -481,8 +488,9 @@ function standings({ session, standings: rows }) {
 }
 async function timing() {
   root.innerHTML =
-    '<label>Sessão<select></select></label><div id="timing"></div><p role="status" id="update"></p>';
-  const sel = $("select");
+    '<div id="archive26"></div><section id="direto" class="block"><h2>Tempos em pista</h2><label>Sessão<select id="timingSession"></select></label><div id="timing"></div><p role="status" id="update"></p></section>';
+  results($("#archive26"), normal, esc);
+  const sel = $("#timingSession");
   let n = 0;
   async function refresh() {
     const ticket = ++n;
@@ -523,6 +531,8 @@ async function timing() {
   }
   sel.onchange = refresh;
   await refresh();
+  if (location.hash === "#direto" || location.search.includes("id="))
+    $("#direto").scrollIntoView();
   setInterval(() => {
     if (!document.hidden) refresh();
   }, 10000);
@@ -543,13 +553,8 @@ async function start() {
     const past = events.filter((e) => !start.includes(e));
     root.innerHTML =
       (start.length ? section("Em calendário", agenda(start)) : "") +
-        (past.length ? section("Arquivo", agenda(past)) : "") ||
-      empty(
-        "Calendário",
-        "Ainda não há datas publicadas. Consulta as reportagens de pista.",
-        "/reportagens",
-        "Ver reportagens",
-      );
+      (past.length ? section("Arquivo", agenda(past)) : "") +
+      section("Resultados 2026", schedule(), "/classificacoes?prova=");
   }
   if (page === "classificacoes") return timing();
   if (page === "pilotos") {
@@ -606,6 +611,7 @@ const sources = Array.from(
 ).map((a) => [a.textContent, a.getAttribute("href"), "Página"]);
 for (const photo of archive)
   sources.push([photo.title, "/galeria?photo=" + photo.id, photo.album]);
+indexResults(sources);
 function suggest() {
   const match = sources
     .filter(([label, , group]) =>
