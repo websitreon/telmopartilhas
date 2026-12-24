@@ -1,7 +1,7 @@
 # Telmo Partilhas — plataforma Rallycross nova
 
-Aplicação nova, criada de raiz. O repositório GitHub usado continua a ser
-`websitreon/telmopartilhas`. Não reutiliza código, conteúdo, esquema SQL nem
+Aplicação nova, criada de raiz, no repositório GitHub existente
+websitreon/telmopartilhas. Não reutiliza código, conteúdo, esquema SQL nem
 dados da aplicação anterior.
 
 ## O que inclui
@@ -11,108 +11,101 @@ dados da aplicação anterior.
 - Classificações e página de live timing com atualização automática.
 - Galeria pública servida a partir do Cloudflare R2.
 - Portal reservado de pilotos com login e histórico pessoal.
-- Administração protegida por Cloudflare Access, com gestão de pilotos, provas,
-  inscrições/transponders, sessões, tempos manuais e fotografias.
-- API de ingestão de passagens de transponder, protegida por
-  `TIMING_INGEST_TOKEN`.
+- Administração protegida por Cloudflare Access.
+- API de ingestão de passagens de transponder, protegida por TIMING_INGEST_TOKEN.
 - Nova base de dados Cloudflare D1 e novo bucket R2, independentes dos recursos antigos.
 
-## GitHub
+## GitHub e Worker
 
-- Repositório único: `websitreon/telmopartilhas`
-- Branch de trabalho: `rebuild/telmopartilhas`
-- Não criar outro repositório.
+- Repositório: websitreon/telmopartilhas
+- Branch de trabalho: rebuild/telmopartilhas
+- Worker existente que será usado: telmopartilhas
+- Domínio que já está ligado ao Worker: telmopartilhas.pt
 
-O código novo está na branch de trabalho. O site público continuará a apresentar
-a versão atualmente publicada na Cloudflare até existir um deploy do novo Worker.
+Não criar um segundo Worker. O campo name em wrangler.toml tem de permanecer
+exatamente telmopartilhas. Os domínios e rotas já configurados no Cloudflare
+Dashboard são mantidos sob gestão do Dashboard (workers_dev = false, sem rotas
+declaradas no TOML).
 
-## Recursos Cloudflare novos
+## Novos recursos Cloudflare
 
-- Worker temporário de teste: `telmopartilhas-preview`
-- Worker de produção: `telmopartilhas` (só será atualizado na troca final)
-- D1: `telmo-partilhas-rx-db`
-- R2: `telmo-partilhas-rx-media`
-- Domínio: `telmopartilhas.pt`
+- D1: telmo-partilhas-rx-db
+- D1 ID: a1c448c5-903d-4fbd-a488-26a9f622f24b
+- R2: telmo-partilhas-rx-media
 
-A configuração `wrangler.toml` contém o marcador
-`REPLACE_WITH_NEW_D1_DATABASE_ID`. O deploy não ficará válido até criar a D1
-nova e substituir esse marcador. Não ligar o domínio de produção durante os testes.
+Estes recursos são separados da D1/R2 antigos. Não eliminar a infraestrutura antiga.
 
-## Passos de instalação
+## Estado da migração
 
-1. Criar D1 `telmo-partilhas-rx-db` na conta Cloudflare.
-2. Criar R2 `telmo-partilhas-rx-media` na mesma conta.
-3. Substituir `REPLACE_WITH_NEW_D1_DATABASE_ID` pelo ID da nova D1 no
-   `wrangler.toml`.
-4. Configurar os secrets `ADMIN_PASSWORD` e `TIMING_INGEST_TOKEN` no Worker.
-5. Aplicar a migração `migrations/0001_initial.sql`.
-6. Executar os testes locais e publicar em `telmopartilhas-preview.workers.dev`.
-7. Só depois de validar, preparar a troca do Worker de produção e do domínio
-   `telmopartilhas.pt`.
+- O SQL migrations/0001_initial.sql já foi executado na D1 nova.
+- Foram confirmadas as 10 tabelas próprias da aplicação.
+- O bucket R2 novo já foi criado.
+- wrangler.toml aponta para os recursos novos e para o Worker existente telmopartilhas.
 
-Ver `docs/DEPLOY_CLOUDFLARE.md` para os comandos.
+## Publicação pelo Cloudflare Workers Builds
+
+O Worker telmopartilhas já está ligado ao GitHub. Em Cloudflare →
+Workers & Pages → telmopartilhas → Settings → Build:
+- Git repository: websitreon/telmopartilhas
+- Production branch: main
+- Build command: npm run check
+- Deploy command: npx wrangler deploy
+
+A branch rebuild/telmopartilhas é uma branch de trabalho/preview. Com Preview
+Builds ativos, os pushes nessa branch geram uma Preview isolada; não alteram a
+versão de produção. Para publicar a nova versão no Worker e domínio existentes,
+é necessário integrar a branch em main depois de testar a Preview. O push em
+main dispara a publicação de produção no Worker telmopartilhas.
+
+Não criar telmopartilhas-preview nem outro Worker.
+
+## Secrets e proteção
+
+Configurar no Worker o secret de cronometragem:
+npx wrangler secret put TIMING_INGEST_TOKEN
+
+O administrador é identificado por Cloudflare Access através do email
+websitreon@gmail.com. Antes de abrir a área administrativa, criar/confirmar
+uma aplicação Access para /admin* e /api/admin/* com política Allow exclusiva
+para esse email. O Worker valida o cabeçalho de identidade do Access.
+No hostname workers.dev, as APIs administrativas ficam deliberadamente bloqueadas.
+
+Nunca colocar tokens, passwords ou .dev.vars no GitHub.
 
 ## Desenvolvimento local
 
 Requer Node.js 20+.
 
-```bash
 npm install
 cp .dev.vars.example .dev.vars
 npm run check
 npx wrangler dev
-```
 
-Em Windows PowerShell, copia `.dev.vars.example` para `.dev.vars` manualmente.
+Em Windows PowerShell, copia .dev.vars.example para .dev.vars manualmente.
 
 ## Cronometragem
 
-Endpoint: `POST /api/timing/pass`.
+Endpoint: POST /api/timing/pass.
+Cabeçalho obrigatório: Authorization: Bearer <TIMING_INGEST_TOKEN>.
+O payload JSON contém pass_id, session_id, transponder_code e passed_at.
 
-Cabeçalho obrigatório:
-
-```http
-Authorization: Bearer <TIMING_INGEST_TOKEN>
-Content-Type: application/json
-```
-
-Payload de exemplo:
-
-```json
-{
-  "pass_id": "decoder-01-event-44",
-  "session_id": "UUID-DA-SESSAO-ATIVA",
-  "transponder_code": "123456789",
-  "passed_at": "2026-06-14T11:24:18.327Z"
-}
-```
-
-A primeira passagem de cada transponder numa sessão cria a referência. A
-passagem seguinte gera a volta. Passagens repetidas são deduplicadas pelo
-`pass_id`, e o tempo mínimo de volta impede registos demasiado próximos.
-O adaptador para o decoder físico depende do fabricante/protocolo utilizado na prova.
+A primeira passagem de cada transponder cria a referência. A passagem seguinte
+gera a volta. Passagens repetidas são deduplicadas pelo pass_id, e o tempo
+mínimo de volta impede registos demasiado próximos. O adaptador para o decoder
+físico depende do fabricante/protocolo utilizado na prova.
 
 ## Classificações
 
-- `laps_time`: mais voltas primeiro; em igualdade, menor tempo total acumulado.
-- `best_lap`: melhor volta mais rápida primeiro.
+- laps_time: mais voltas primeiro; em igualdade, menor tempo total acumulado.
+- best_lap: melhor volta mais rápida primeiro.
 
 Os resultados são provisórios até confirmação oficial pela direção de prova.
 Penalizações, joker lap, bandeiras, desqualificações e regras específicas de
 cada regulamento devem ser acrescentadas após confirmação.
 
-## Segurança
-
-- Administradores: Cloudflare Access nos caminhos `/admin*` e
-  `/api/admin/*`, allowlist por email `websitreon@gmail.com`, e validação
-  da identidade no Worker.
-- Pilotos: passwords derivadas com PBKDF2-SHA-256 e sessões opacas em cookie
-  HttpOnly/SameSite.
-- Cronometragem: token separado, guardado como secret no Worker e no decoder/gateway.
-- Nunca colocar tokens, passwords ou `.dev.vars` no GitHub.
-
 ## Estado
 
-A aplicação nova está preparada para testes, mas não está publicada. A publicação
-real e a integração com o decoder físico só ficam concluídas depois de criar os
-recursos Cloudflare e conhecer o protocolo do decoder.
+A aplicação nova está na branch de trabalho e a D1/R2 novas estão preparadas.
+A produção só muda quando a alteração for integrada na branch main e o
+Cloudflare Workers Build de produção tiver sucesso. A integração com o decoder
+físico depende do fabricante/protocolo utilizado nas provas.
