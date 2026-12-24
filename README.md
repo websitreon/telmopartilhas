@@ -142,3 +142,7 @@ A pesquisa pública consulta páginas, fotografias, pilotos e provas publicados 
 Em wrangler.toml, MAINTENANCE = "on" suspende as páginas públicas, ficheiros de galeria, portal e API, incluindo a ingestão de tempos. Os visitantes recebem HTTP 503 e uma indicação de nova tentativa dentro de uma hora. Não existe reabertura programada. O painel no domínio oficial requer a sessão Cloudflare Access autorizada. Durante a pausa, recarregar /admin/ antes de editar. O modo não apaga cópias já descarregadas.
 
 Para reabrir, alterar MAINTENANCE para "off" em main e aguardar Workers Builds. Confirmar a página inicial, a galeria e o portal. As pré-visualizações de versões permanecem desligadas até repor preview_urls = true. Testar a política com node tests/maintenance.mjs.
+
+### Acesso privado durante a manutenção
+
+O formulário no domínio oficial aceita a chave aleatória temporária. A primeira entrada cria tp_private_preview na D1. A sessão dura oito horas e cada nova entrada substitui a anterior. Para terminar antes, usar Sair da pré-visualização no fundo da página. A chave não concede permissões de administração nem de piloto. A rotação exige gerar uma nova chave aleatória de 192 bits e atualizar apenas o seu resumo SHA-256 em src/preview.js. Nunca inserir a chave em texto simples no repositório, nos URLs ou nos registos de execução. Rodar a chave antes de voltar a usar esta funcionalidade numa manutenção futura.

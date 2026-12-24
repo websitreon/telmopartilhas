@@ -1,3 +1,4 @@
+import { preview } from './preview.js';
 import { maintenance } from './maintenance.js';
 const encoder = new TextEncoder();
 const SESSION_COOKIE = 'tp_driver';
@@ -510,6 +511,8 @@ export default {
       const url = new URL(request.url);
       if(env.MAINTENANCE==='on'){
         if(url.hostname==='telmopartilhas.pt' && url.pathname==='/admin') return Response.redirect(url.origin+'/admin/',302);
+        const privateSite=await preview(request,env,url,route);
+        if(privateSite)return withSecurity(privateSite);
         return withSecurity(await maintenance(request,env,url,requireAdmin,route));
       }
       if (url.hostname.endsWith('.workers.dev') && url.hostname !== 'telmopartilhas.websitreon.workers.dev') {

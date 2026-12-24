@@ -28,3 +28,8 @@ bucket_name = "telmo-partilhas-rx-media"
 MAINTENANCE = "on"
 ADMIN_EMAILS = "websitreon@gmail.com"
 TIMING_MIN_LAP_MS = "8000"
+
+[[ratelimits]]
+name = "PREVIEW_LIMIT"
+namespace_id = "13204"
+simple = { limit = 8, period = 60 }
