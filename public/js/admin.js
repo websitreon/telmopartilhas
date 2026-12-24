@@ -13,7 +13,8 @@
           "'": "&#39;",
         })[c],
     );
-  const base = document.body.dataset.maintenance === "on" ? "/admin/painel" : "";
+  const base =
+    document.body.dataset.maintenance === "on" ? "/admin/painel" : "";
   async function api(url, options = {}) {
     const r = await fetch(base + url, {
       credentials: "same-origin",
@@ -58,19 +59,27 @@
       ]
         .map((x) => `<article><small>${x[0]}</small><b>${x[1]}</b></article>`)
         .join("");
-      const [drivers, events, sessions, media] = await Promise.all([
+      const [drivers, events, sessions, media, archive] = await Promise.all([
         api("/api/admin/drivers"),
         api("/api/admin/events"),
         api("/api/admin/sessions"),
         api("/api/admin/media"),
+        api("/api/admin/archive"),
       ]);
       cache = {
         drivers: drivers.drivers,
         events: events.events,
         sessions: sessions.sessions,
         media: media.media,
+        finals: archive.finals,
       };
       renderLists();
+      showArchive();
+      $("#roster-count").textContent =
+        cache.drivers.filter((d) => d.profile).length +
+        " perfis desportivos sem acesso · " +
+        cache.drivers.filter((d) => !d.profile).length +
+        " contas";
       fillSelects();
       dashboard(over.metrics);
     } catch (error) {
@@ -87,7 +96,7 @@
       cache.drivers
         .map(
           (d) =>
-            `<div class="list-row"><span><b>${esc(d.car_number || "—")}</b> ${esc(d.name)}<small>${esc(d.category)} · ${esc(d.email)}</small></span><i>${d.active ? "ATIVO" : "INATIVO"}</i></div>`,
+            `<div class="list-row"><span><b>${esc(d.car_number || "—")}</b> ${esc(d.name)}<small>${esc(d.category)} · ${d.profile ? "Arquivo 2026" : esc(d.email)}</small></span>${d.profile ? `<button data-profile="${esc(d.id)}">Criar conta</button>` : `<i>${d.active ? "ATIVO" : "INATIVO"}</i>`}</div>`,
         )
         .join("") || '<p class="list-empty">Ainda sem pilotos.</p>';
     $("#events-list").innerHTML =
@@ -103,12 +112,13 @@
           (s) =>
             `<div class="list-row"><span><b>${esc(s.event_name)} · ${esc(s.name)}</b><small>${esc(s.session_type)} · ${esc(s.classification_mode)}</small></span><div class="row-actions"><i>${esc(s.status).toUpperCase()}</i>${s.status === "scheduled" ? `<button data-session-action="start" data-id="${esc(s.id)}">INICIAR</button>` : s.status === "live" ? `<button data-session-action="finish" data-id="${esc(s.id)}">TERMINAR</button>` : ""}</div></div>`,
         )
-        .join("") || '<p class="list-empty">Ainda sem sessões.</p>';
+        .join("") ||
+      '<p class="list-empty">Ainda não criaste sessões para cronometrar.</p>';
     $("#media-list").innerHTML =
       cache.media
         .map(
           (m) =>
-            `<div class="list-row"><img loading="lazy" src="${esc(base + m.url)}" alt=""><span><b>${esc(m.title || m.filename)}</b><small>${esc(m.event_name || "Sem prova")} · ${m.is_public ? "PÚBLICA" : "PRIVADA"}</small></span><a href="${esc(base + m.url)}" target="_blank">ABRIR →</a></div>`,
+            `<div class="list-row"><img loading="lazy" src="${esc(base + m.url)}" alt=""><span><b>${esc(m.title || m.filename)}</b><small>${esc(m.album || m.event_name || "Sem prova")} · ${m.is_public ? "PÚBLICA" : "PRIVADA"}</small></span><a href="${esc(base + m.url)}" target="_blank" rel="noopener">Abrir ↗</a>${m.builtin ? `<button data-edit="${esc(m.id)}">Editar</button>` : ""}</div>`,
         )
         .join("") || '<p class="list-empty">Ainda sem fotografias.</p>';
     document.querySelectorAll("[data-session-action]").forEach((button) =>
@@ -128,6 +138,22 @@
     );
   }
   function fillSelects() {
+    const current = [
+      "#entry-event",
+      "#session-event",
+      "#live-session",
+      "#profile",
+    ].map((k) => [k, $(k).value]);
+    $("#profile").innerHTML =
+      '<option value="">Novo piloto</option>' +
+      cache.drivers
+        .filter((d) => d.profile)
+        .map(
+          (d) =>
+            `<option value="${esc(d.id)}">#${esc(d.car_number)} · ${esc(d.name)}</option>`,
+        )
+        .join("");
+
     const eventOptions =
       '<option value="">Escolher prova</option>' +
       cache.events
@@ -167,6 +193,14 @@
             `<option value="${esc(s.id)}">${esc(s.event_name)} · ${esc(s.name)}</option>`,
         )
         .join("");
+    for (const [key, value] of current)
+      if (value && Array.from($(key).options).some((o) => o.value === value))
+        $(key).value = value;
+    if ($("#entry-event").value)
+      $("#entry-event").dispatchEvent(new Event("change"));
+    if (!$("#live-session").value && $("#live-session").options.length === 2)
+      $("#live-session").selectedIndex = 1;
+    $("#live-session").dispatchEvent(new Event("change"));
   }
   $("#driver-form").addEventListener("submit", async (e) => {
     e.preventDefault();
@@ -218,31 +252,10 @@
     formStatus("#entry-status", "A guardar inscrição...");
     try {
       await json("/api/admin/entries", data);
-      formStatus("#entry-status", "Inscrição criada e transponder associado.");
+      formStatus("#entry-status", "Inscrição criada.");
       await refresh();
     } catch (err) {
       formStatus("#entry-status", err.message, true);
-    }
-  });
-  $("#session-event").addEventListener("change", async (e) => {
-    const target = $("#entries-list");
-    if (!e.target.value) {
-      target.innerHTML = "";
-      return;
-    }
-    try {
-      const data = await api(
-        `/api/admin/entries?event=${encodeURIComponent(e.target.value)}`,
-      );
-      target.innerHTML =
-        data.entries
-          .map(
-            (x) =>
-              `<div class="list-row"><span><b>${esc(x.car_number)} · ${esc(x.driver_name)}</b><small>${esc(x.transponder_code || "Sem transponder")}</small></span><i>${esc(x.category)}</i></div>`,
-          )
-          .join("") || '<p class="list-empty">Sem inscrições nesta prova.</p>';
-    } catch (err) {
-      target.textContent = err.message;
     }
   });
   $("#entry-event").addEventListener("change", async (e) => {
@@ -254,7 +267,7 @@
         d.entries
           .map(
             (x) =>
-              `<div class="list-row"><span><b>${esc(x.car_number)} · ${esc(x.driver_name)}</b><small>${esc(x.transponder_code || "Sem transponder")}</small></span></div>`,
+              `<div class="list-row"><span><b>${esc(x.car_number)} · ${esc(x.driver_name)}</b><small>${esc(x.transponder_code?.startsWith("manual:") ? "Cronometragem manual" : x.transponder_code)}</small></span></div>`,
           )
           .join("") || '<p class="list-empty">Sem inscrições nesta prova.</p>';
     } catch {}
@@ -399,11 +412,15 @@
   $("#files").onchange = previews;
   function dashboard(metrics) {
     $("#metrics").innerHTML = [
-      ["Pilotos", metrics.drivers, "pilotos"],
-      ["Provas", metrics.events, "provas"],
+      ["Perfis", cache.drivers.length, "pilotos"],
+      ["Provas", cache.events.length, "provas"],
       ["Em direto", metrics.live_sessions, "sessoes"],
-      ["Voltas", metrics.laps, "tempos"],
-      ["Ficheiros", metrics.media, "fotografias"],
+      ["Voltas locais", metrics.laps, "tempos"],
+      [
+        "Fotografias",
+        metrics.media + cache.media.filter((m) => m.builtin).length,
+        "fotografias",
+      ],
     ]
       .map(
         ([label, n, key]) =>
@@ -436,7 +453,10 @@
             `<a href="${esc(base + m.url)}" target="_blank" rel="noopener"><img src="${esc(base + m.url)}" alt="${esc(m.title || m.filename)}"><small>${m.is_public ? "Pública" : "Privada"}</small></a>`,
         )
         .join("") || "<p>Ainda não há carregamentos.</p>";
-    setupCover();
+    setupCover().catch(
+      () =>
+        ($("#cover-status").textContent = "Não foi possível carregar a capa."),
+    );
   }
   async function livePanel() {
     if ($("#tempos").hidden) return;
@@ -455,7 +475,7 @@
                 `<div class="list-row">${x.position}. ${esc(x.driver_name)} <b>${x.lap_count} v. · ${x.last_ms ? (x.last_ms / 1000).toFixed(3) + " s" : "—"}</b></div>`,
             )
             .join("")
-        : "<p>Sem sessões ativas.</p>";
+        : "<p>Sem sessões ativas. Inicia uma sessão para acompanhar o direto.</p>";
     } catch {
       $("#laps").textContent = "Não foi possível consultar os tempos.";
     }
@@ -465,18 +485,6 @@
     if (!document.hidden) livePanel();
   }, 10000);
   const form = $("#cover-form");
-  const names = [
-    "Duelo na terra",
-    "Capotamento na curva",
-    "Salto junto ao muro",
-    "Diante da bancada",
-    "Euro RX de Portugal",
-    "Kiss · 21",
-    "Junto ao muro",
-    "M. Munnich · 38",
-    "Sob os holofotes",
-    "Saída da curva",
-  ];
   let draft;
   function preview() {
     const data = Object.fromEntries(new FormData(form));
@@ -504,7 +512,6 @@
         form.elements[key].value = draft[key];
     }
     const items = [
-      ...names.map((n, i) => ["rx" + i, n]),
       ...cache.media
         .filter((x) => x.is_public)
         .map((x) => [x.id, x.title || x.filename]),
@@ -538,6 +545,101 @@
       btn.disabled = false;
     }
   };
+  const profile = $("#profile");
+  profile.onchange = () => {
+    const d = cache.drivers.find((x) => x.id === profile.value);
+    const fields = $("#driver-form").elements;
+    for (const key of [
+      "name",
+      "car_number",
+      "category",
+      "team",
+      "phone",
+      "email",
+      "password",
+    ])
+      fields[key].value = d?.[key] || "";
+    $("#driver-status").textContent = "";
+  };
+  $("#drivers-list").onclick = (e) => {
+    const id = e.target.dataset.profile;
+    if (!id) return;
+    profile.value = id;
+    profile.onchange();
+    $("#driver-form [name=email]").focus();
+  };
+  const edit = $("#photo-edit");
+  $("#media-list").onclick = (e) => {
+    const photo = cache.media.find(
+      (m) => m.builtin && m.id === e.target.dataset.edit,
+    );
+    if (!photo) return;
+    edit.hidden = false;
+    for (const k of ["id", "title", "caption"])
+      edit.elements[k].value = photo[k];
+    $("#photo-result").textContent = "";
+    edit.elements.title.focus();
+  };
+  edit.onsubmit = async (e) => {
+    e.preventDefault();
+    try {
+      await json(
+        "/api/admin/portfolio",
+        Object.fromEntries(new FormData(edit)),
+      );
+      await refresh();
+      $("#photo-result").textContent = "Alterações guardadas na galeria.";
+    } catch (err) {
+      $("#photo-result").textContent = err.message;
+    }
+  };
+  const race = $("#past-event"),
+    category = $("#past-class");
+  function showArchive() {
+    const selected = race.value,
+      cat = category.value;
+    race.innerHTML = Array.from(new Set(cache.finals.map((f) => f.event)))
+      .reverse()
+      .map((name) => `<option>${esc(name)}</option>`)
+      .join("");
+    if (selected) race.value = selected;
+    race.onchange();
+    if (cat && Array.from(category.options).some((o) => o.value === cat)) {
+      category.value = cat;
+      category.onchange();
+    }
+    $("#past-list").innerHTML = cache.finals
+      .map(
+        (f, i) =>
+          `<div class="list-row"><span>${esc(f.event)} · ${esc(f.category)}<small>${f.rows.length} posições</small></span><button data-race="${i}">Ver tempos</button></div>`,
+      )
+      .join("");
+  }
+  $("#past-list").onclick = (e) => {
+    const f = cache.finals[e.target.dataset.race];
+    if (!f) return;
+    race.value = f.event;
+    race.onchange();
+    category.value = f.category;
+    category.onchange();
+    location.hash = "tempos";
+  };
+  race.onchange = () => {
+    category.innerHTML = cache.finals
+      .filter((f) => f.event === race.value)
+      .map((f) => `<option>${esc(f.category)}</option>`)
+      .join("");
+    category.onchange();
+  };
+  category.onchange = () => {
+    const f = cache.finals.find(
+      (f) => f.event === race.value && f.category === category.value,
+    );
+    if (!f) return;
+    $("#past-times").innerHTML =
+      `<p>Melhor volta · <b>${esc(f.fast)} · ${esc(f.lap)}</b></p><div class="finish">${f.rows.map(([n, name, t], i) => `<div class="list-row"><b>${i + 1}.</b><span>#${n} · ${esc(name)}</span><b>${t ? (i ? "+ " : "") + esc(t) : "—"}</b></div>`).join("")}</div><a href="${esc(f.source)}" target="_blank" rel="noopener">Mapas da prova ↗</a>`;
+  };
+
   navigate();
   refresh();
 })();

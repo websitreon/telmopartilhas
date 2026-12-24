@@ -1,3 +1,4 @@
+import {finals,withCalendar,withRoster,useEvent,useDriver,photos,editPhoto} from './catalog.js';
 import { preview } from './preview.js';
 import { maintenance } from './maintenance.js';
 const encoder = new TextEncoder();
@@ -42,9 +43,16 @@ function hexToBytes(hex) {
 }
 async function sha256(value) { return bytesToHex(await crypto.subtle.digest('SHA-256', typeof value === 'string' ? encoder.encode(value) : value)); }
 async function derivePassword(password, saltHex, iterations = PBKDF2_ITERATIONS) {
-  const key = await crypto.subtle.importKey('raw', encoder.encode(password), 'PBKDF2', false, ['deriveBits']);
-  const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', salt: hexToBytes(saltHex), iterations, hash: 'SHA-256' }, key, 256);
-  return bytesToHex(bits);
+  // Legacy hashes use one PBKDF2 operation. New records use three sequential
+  // Web Crypto calls to keep each below the hosted runtime's iteration cap.
+  const stages = saltHex.startsWith('v2:') ? 3 : 1;
+  const salt = hexToBytes(stages === 3 ? saltHex.slice(3) : saltHex);
+  let material = encoder.encode(password);
+  for (let i=0;i<stages;i++) {
+    const key = await crypto.subtle.importKey('raw',material,'PBKDF2',false,['deriveBits']);
+    material = new Uint8Array(await crypto.subtle.deriveBits({ name:'PBKDF2', salt, iterations:iterations/stages, hash:'SHA-256' },key,256));
+  }
+  return bytesToHex(material);
 }
 async function verifyDriverSession(request, env) {
   const raw = getCookie(request, SESSION_COOKIE);
@@ -166,14 +174,14 @@ async function publicApi(request, env, url) {
   if (path === '/api/public/home' && request.method === 'GET') {
     const [events, gallery, live] = await Promise.all([
       env.DB.prepare(`SELECT id,name,championship,venue,circuit,start_date,end_date,status FROM events
-        WHERE published=1 ORDER BY CASE status WHEN 'live' THEN 0 WHEN 'upcoming' THEN 1 ELSE 2 END, start_date DESC LIMIT 6`).all(),
+        WHERE published=1 AND (id NOT LIKE 'fpak-%' OR status='live') ORDER BY CASE status WHEN 'live' THEN 0 WHEN 'upcoming' THEN 1 ELSE 2 END, start_date DESC LIMIT 6`).all(),
       env.DB.prepare(`SELECT id,title,caption,event_id,created_at FROM media WHERE is_public=1 AND content_type LIKE 'image/%' ORDER BY created_at DESC LIMIT 8`).all(),
       getLiveSnapshot(env)
     ]);
     return json({ ok: true, events: events.results || [], gallery: gallery.results || [], live, cover: await readCover(env).catch(()=>null) });
   }
   if (path === '/api/public/drivers' && request.method === 'GET') {
-    const rows = await env.DB.prepare(`SELECT id,name,car_number,category,team FROM drivers WHERE active=1 ORDER BY CAST(car_number AS INTEGER),name LIMIT 200`).all();
+    const rows = await env.DB.prepare(`SELECT id,name,car_number,category,team FROM drivers WHERE active=1 AND password_hash<>'' ORDER BY CAST(car_number AS INTEGER),name LIMIT 200`).all();
     return json({ ok: true, drivers: rows.results || [] });
   }
   if (path === '/api/public/sessions' && request.method === 'GET') {
@@ -200,7 +208,7 @@ async function publicApi(request, env, url) {
       FROM media m LEFT JOIN events e ON e.id=m.event_id WHERE m.is_public=1 AND m.content_type LIKE 'image/%'
       ${eventId ? 'AND m.event_id=?' : ''} ORDER BY m.created_at DESC LIMIT 100`;
     const data = eventId ? await env.DB.prepare(query).bind(eventId).all() : await env.DB.prepare(query).all();
-    return json({ ok: true, images: (data.results || []).map(x => ({ ...x, url: `/api/media/${x.id}` })) });
+    return json({ ok: true, portfolio:await photos(env.DB), images: (data.results || []).map(x => ({ ...x, url: `/api/media/${x.id}` })) });
   }
   const mediaMatch = path.match(/^\/api\/media\/([a-f0-9-]+)$/i);
   if (mediaMatch && request.method === 'GET') return await mediaResponse(request, env, mediaMatch[1]);
@@ -217,7 +225,7 @@ async function driverApi(request, env, url) {
     if (!email || password.length < 8) return json({ ok: false, error: 'Email ou palavra-passe inválidos.' }, 400);
     const driver = await env.DB.prepare(`SELECT id,name,email,password_hash,password_salt,password_iterations,active
       FROM drivers WHERE email=? COLLATE NOCASE LIMIT 1`).bind(email).first();
-    if (!driver || !driver.active) return json({ ok: false, error: 'Credenciais inválidas.' }, 401);
+    if (!driver || !driver.active || !driver.password_hash) return json({ ok: false, error: 'Credenciais inválidas.' }, 401);
     const hash = await derivePassword(password, driver.password_salt, Number(driver.password_iterations || PBKDF2_ITERATIONS));
     if (hash !== driver.password_hash) return json({ ok: false, error: 'Credenciais inválidas.' }, 401);
     const token = `${id().replaceAll('-', '')}${id().replaceAll('-', '')}`;
@@ -252,7 +260,7 @@ async function driverApi(request, env, url) {
       const record = await env.DB.prepare('SELECT password_hash,password_salt,password_iterations FROM drivers WHERE id=?').bind(driver.driver_id).first();
       if (!record || await derivePassword(current, record.password_salt, Number(record.password_iterations)) !== record.password_hash) return json({ ok: false, error: 'Palavra-passe atual incorreta.' }, 400);
       if (next.length < 10) return json({ ok: false, error: 'A nova palavra-passe tem de ter pelo menos 10 caracteres.' }, 400);
-      const salt = bytesToHex(crypto.getRandomValues(new Uint8Array(16)));
+      const salt = 'v2:'+bytesToHex(crypto.getRandomValues(new Uint8Array(16)));
       const hash = await derivePassword(next, salt);
       await env.DB.prepare('UPDATE drivers SET password_hash=?,password_salt=?,password_iterations=?,updated_at=? WHERE id=?')
         .bind(hash, salt, PBKDF2_ITERATIONS, now(), driver.driver_id).run();
@@ -270,6 +278,13 @@ async function adminApi(request, env, url) {
   if (!actor) return json({ ok: false, error: 'Acesso administrativo não autorizado. Confirma o Cloudflare Access.' }, 403);
   if (!requireSameOrigin(request)) return json({ ok: false, error: 'Origem inválida.' }, 403);
 
+  if(path==='/api/admin/archive' && request.method==='GET') return json({ok:true,finals});
+  if(path==='/api/admin/portfolio' && request.method==='POST'){
+    const b=await bodyJson(request);
+    if(!await editPhoto(env.DB,b.id,text(b.title,180),text(b.caption,500)))return json({ok:false,error:'Confirma a fotografia e o título.'},400);
+    await audit(env,actor,'edit','portfolio',b.id);
+    return json({ok:true});
+  }
   if(path==='/api/admin/cover' && request.method==='POST'){
     if(request.headers.get('Origin')!==url.origin || !request.headers.get('Content-Type')?.startsWith('application/json'))return json({ok:false,error:'Pedido inválido.'},403);
     const input=await bodyJson(request);
@@ -303,24 +318,39 @@ async function adminApi(request, env, url) {
     return json({ ok: true, metrics: { drivers: drivers.c, events: events.c, live_sessions: sessions.c, media: media.c, laps: laps.c } });
   }
   if (path === '/api/admin/drivers' && request.method === 'GET') {
-    const rows = await env.DB.prepare(`SELECT id,name,email,phone,car_number,category,team,active,created_at FROM drivers ORDER BY name`).all();
-    return json({ ok: true, drivers: rows.results || [] });
+    const rows = await env.DB.prepare(`SELECT id,name,CASE WHEN password_hash='' THEN '' ELSE email END AS email,password_hash='' AS profile,phone,car_number,category,team,active,created_at FROM drivers ORDER BY name`).all();
+    return json({ ok: true, drivers: withRoster(rows.results || []) });
   }
   if (path === '/api/admin/drivers' && request.method === 'POST') {
     const b = await bodyJson(request), name = text(b.name, 140), email = text(b.email, 180).toLowerCase(), password = String(b.password || '');
     if (!name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || password.length < 10) return json({ ok: false, error: 'Nome, email válido e palavra-passe inicial (mín. 10 caracteres) são obrigatórios.' }, 400);
-    const salt = bytesToHex(crypto.getRandomValues(new Uint8Array(16))), hash = await derivePassword(password, salt);
-    const driverId = id();
+    const salt = 'v2:'+bytesToHex(crypto.getRandomValues(new Uint8Array(16)));
+    let hash;
+    try { hash=await derivePassword(password,salt); }
+    catch {return json({ok:false,error:'O servidor não conseguiu proteger a palavra-passe. Referência P01.'},503)}
+    const profile=text(b.profile_id,80);
+    const driverId=profile || id();
     try {
-      await env.DB.prepare(`INSERT INTO drivers(id,name,email,phone,car_number,category,team,password_hash,password_salt,password_iterations,active,created_at,updated_at)
-        VALUES(?,?,?,?,?,?,?,?,?,?,1,?,?)`).bind(driverId, name, email, text(b.phone, 40), text(b.car_number, 12), text(b.category, 80) || 'Super Nacional', text(b.team, 120), hash, salt, PBKDF2_ITERATIONS, now(), now()).run();
-      await audit(env, actor, 'create', 'driver', driverId, email);
-      return json({ ok: true, driver: { id: driverId, name, email } }, 201);
-    } catch (error) { return json({ ok: false, error: /unique/i.test(String(error)) ? 'Já existe um piloto com este email.' : safeError(error) }, 400); }
+      const fields=[name,email,text(b.phone,40),text(b.car_number,12),text(b.category,80)||'Super Nacional',text(b.team,120),hash,salt,PBKDF2_ITERATIONS];
+      if(profile) {
+        if(!profile.startsWith('rx26-'))return json({ok:false,error:'Perfil inválido.'},400);
+        await useDriver(env.DB,profile);
+      }
+      const save=profile ? env.DB.prepare("UPDATE drivers SET name=?,email=?,phone=?,car_number=?,category=?,team=?,password_hash=?,password_salt=?,password_iterations=?,updated_at=? WHERE id=? AND password_hash='' AND active=1").bind(...fields,now(),profile)
+        : env.DB.prepare('INSERT INTO drivers(id,name,email,phone,car_number,category,team,password_hash,password_salt,password_iterations,active,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,1,?,?)').bind(driverId,...fields,now(),now());
+      const log=env.DB.prepare("INSERT INTO audit_log(id,actor_email,action,entity,entity_id,details,created_at) SELECT ?,?,'create','driver',?,'',? WHERE changes()>0").bind(id(),actor,driverId,now());
+      const [saved]=await env.DB.batch([save,log]);
+      if(!saved.meta.changes)return json({ok:false,error:'Perfil indisponível ou já associado a uma conta.'},409);
+      return json({ok:true,driver:{id:driverId,name,email}},201);
+    } catch (error) {
+      if(/unique/i.test(String(error)))return json({ok:false,error:'Já existe uma conta com este email.'},409);
+      console.error('driver.save', /no such (table|column)/i.test(String(error))?'schema':'write');
+      return json({ok:false,error:'Não foi possível guardar a conta na D1. Referência P02.'},503);
+    }
   }
   if (path === '/api/admin/events' && request.method === 'GET') {
     const rows = await env.DB.prepare(`SELECT e.*,(SELECT COUNT(*) FROM event_entries en WHERE en.event_id=e.id) AS entries_count FROM events e ORDER BY start_date DESC`).all();
-    return json({ ok: true, events: rows.results || [] });
+    return json({ ok: true, events: withCalendar(rows.results || []) });
   }
   if (path === '/api/admin/events' && request.method === 'POST') {
     const b = await bodyJson(request), name = text(b.name, 180), start = parseDate(b.start_date);
@@ -333,13 +363,15 @@ async function adminApi(request, env, url) {
   }
   if (path === '/api/admin/entries' && request.method === 'POST') {
     const b = await bodyJson(request), eventId = text(b.event_id, 80), driverId = text(b.driver_id, 80);
+    await useDriver(env.DB,driverId);
     const driver = await env.DB.prepare('SELECT id,car_number,category FROM drivers WHERE id=? AND active=1').bind(driverId).first();
+    await useEvent(env.DB,eventId);
     const event = await env.DB.prepare('SELECT id FROM events WHERE id=?').bind(eventId).first();
     if (!driver || !event) return json({ ok: false, error: 'Prova ou piloto não encontrado.' }, 404);
     const entryId = id();
     try {
       await env.DB.prepare(`INSERT INTO event_entries(id,event_id,driver_id,car_number,category,transponder_code,status,created_at)
-        VALUES(?,?,?,?,?,?,'confirmed',?)`).bind(entryId, eventId, driverId, text(b.car_number, 12) || driver.car_number, text(b.category, 80) || driver.category, text(b.transponder_code, 100), now()).run();
+        VALUES(?,?,?,?,?,?,'confirmed',?)`).bind(entryId, eventId, driverId, text(b.car_number, 12) || driver.car_number, text(b.category, 80) || driver.category, text(b.transponder_code, 100) || 'manual:'+entryId, now()).run();
       await audit(env, actor, 'create', 'entry', entryId, eventId);
       return json({ ok: true, entry_id: entryId }, 201);
     } catch (error) { return json({ ok: false, error: /unique/i.test(String(error)) ? 'Este piloto ou transponder já está inscrito nesta prova.' : safeError(error) }, 400); }
@@ -350,6 +382,7 @@ async function adminApi(request, env, url) {
   }
   if (path === '/api/admin/sessions' && request.method === 'POST') {
     const b = await bodyJson(request), eventId = text(b.event_id, 80), name = text(b.name, 140);
+    await useEvent(env.DB,eventId);
     const event = await env.DB.prepare('SELECT id FROM events WHERE id=?').bind(eventId).first();
     if (!event || !name) return json({ ok: false, error: 'Seleciona a prova e indica o nome da sessão.' }, 400);
     const sessionId = id(), sessionType = ['practice','qualifying','heat','semi_final','final','race'].includes(b.session_type) ? b.session_type : 'race';
@@ -378,8 +411,8 @@ async function adminApi(request, env, url) {
   if (path === '/api/admin/timing/manual-lap' && request.method === 'POST') {
     const b = await bodyJson(request), sessionId = text(b.session_id, 80), entryId = text(b.entry_id, 80), lapMs = Number(b.lap_time_ms);
     if (!sessionId || !entryId || !Number.isInteger(lapMs) || lapMs < 1000 || lapMs > 3600000) return json({ ok: false, error: 'Sessão, piloto e tempo entre 1 segundo e 1 hora são obrigatórios.' }, 400);
-    const session = await env.DB.prepare("SELECT id FROM race_sessions WHERE id=? AND status='live'").bind(sessionId).first();
-    const entry = await env.DB.prepare('SELECT id FROM event_entries WHERE id=?').bind(entryId).first();
+    const session = await env.DB.prepare("SELECT id,event_id FROM race_sessions WHERE id=? AND status='live'").bind(sessionId).first();
+    const entry = await env.DB.prepare("SELECT id FROM event_entries WHERE id=? AND event_id=? AND status='confirmed'").bind(entryId,session?.event_id||'').first();
     if (!session || !entry) return json({ ok: false, error: 'Sessão não está em direto ou inscrição não existe.' }, 400);
     const state = await env.DB.prepare('SELECT lap_number FROM timing_state WHERE session_id=? AND entry_id=?').bind(sessionId, entryId).first();
     const lapNumber = Number(state?.lap_number || 0) + 1;
@@ -406,6 +439,7 @@ async function adminApi(request, env, url) {
     if (!['image/jpeg','image/png','image/webp'].includes(mime) || file.size > MAX_UPLOAD_BYTES) return json({ ok: false, error: 'Aceita JPG, PNG ou WEBP até 15 MB.' }, 415);
     // Privacy is opt-in: an absent/unchecked checkbox means private.
     const isPublic = ['on', 'true', '1'].includes(String(form.get('is_public') || '').toLowerCase());
+    await useEvent(env.DB,text(form.get('event_id'),80)); await useDriver(env.DB,text(form.get('driver_id'),80));
     for (const [field,table] of [['driver_id','drivers'],['event_id','events']]) {
       const ref=text(form.get(field),80);
       if(ref && !await env.DB.prepare('SELECT id FROM '+table+' WHERE id=?').bind(ref).first()) return json({ok:false,error:'Associação inválida.'},400);
@@ -421,7 +455,7 @@ async function adminApi(request, env, url) {
   if (path === '/api/admin/media' && request.method === 'GET') {
     const rows = await env.DB.prepare(`SELECT m.id,m.filename,m.content_type,m.size_bytes,m.title,m.caption,m.is_public,m.created_at,e.name AS event_name
       FROM media m LEFT JOIN events e ON e.id=m.event_id ORDER BY m.created_at DESC LIMIT 100`).all();
-    return json({ ok: true, media: (rows.results || []).map(x => ({ ...x, url: `/api/media/${x.id}` })) });
+    return json({ ok: true, media: [...(rows.results || []).map(x => ({ ...x, url: `/api/media/${x.id}` })),...await photos(env.DB)] });
   }
   return json({ ok: false, error: 'Endpoint administrativo não encontrado.' }, 404);
 }
@@ -434,7 +468,7 @@ async function timingApi(request, env) {
   const transponder = text(body.transponder_code, 100);
   const passedAt = parseDate(body.passed_at) || now();
   const sourceId = text(body.pass_id, 140) || `${transponder}:${passedAt}`;
-  if (!transponder) return json({ ok: false, error: 'transponder_code é obrigatório.' }, 400);
+  if (!transponder || /^manual:/i.test(transponder)) return json({ ok: false, error: 'transponder_code é obrigatório.' }, 400);
   const duplicate = await env.DB.prepare('SELECT id FROM timing_ingest_log WHERE source_id=?').bind(sourceId).first();
   if (duplicate) return json({ ok: true, duplicate: true });
   const requestedSession = text(body.session_id, 80);

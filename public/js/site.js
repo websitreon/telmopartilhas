@@ -67,137 +67,8 @@ document.addEventListener("keydown", (e) => {
     $("#menu").click();
 });
 
-const { albums, photos: archive } = {
-  albums: [
-    {
-      id: "terra",
-      name: "Terra no ar",
-      event_id: null,
-      category: "Rallycross",
-      featured: 1,
-      cover: "rx9",
-    },
-    {
-      id: "lousada",
-      name: "Lousada",
-      event_id: null,
-      category: "Rallycross",
-      featured: 1,
-      cover: "rx6",
-    },
-    {
-      id: "limite",
-      name: "No limite",
-      event_id: null,
-      category: "Rallycross",
-      featured: 1,
-      cover: "rx8",
-    },
-  ],
-  photos: [
-    {
-      id: "rx9",
-      title: "Saída da curva",
-      caption: "",
-      album_id: "terra",
-      preview: "/assets/rx/9.webp",
-      thumb: "/assets/rx/9-s.webp",
-      category: "Rallycross",
-      album: "Terra no ar",
-    },
-    {
-      id: "rx8",
-      title: "A. Sousa · 104",
-      caption: "",
-      album_id: "limite",
-      preview: "/assets/rx/8.webp",
-      thumb: "/assets/rx/8-s.webp",
-      category: "Rallycross",
-      album: "No limite",
-    },
-    {
-      id: "rx7",
-      title: "M. Munnich · 38",
-      caption: "",
-      album_id: "terra",
-      preview: "/assets/rx/7.webp",
-      thumb: "/assets/rx/7-s.webp",
-      category: "Rallycross",
-      album: "Terra no ar",
-    },
-    {
-      id: "rx6",
-      title: "Junto ao muro · 20",
-      caption: "",
-      album_id: "lousada",
-      preview: "/assets/rx/6.webp",
-      thumb: "/assets/rx/6-s.webp",
-      category: "Rallycross",
-      album: "Lousada",
-    },
-    {
-      id: "rx5",
-      title: "Kiss · 21",
-      caption: "",
-      album_id: "lousada",
-      preview: "/assets/rx/5.webp",
-      thumb: "/assets/rx/5-s.webp",
-      category: "Rallycross",
-      album: "Lousada",
-    },
-    {
-      id: "rx4",
-      title: "Euro RX de Portugal",
-      caption: "",
-      album_id: "lousada",
-      preview: "/assets/rx/4.webp",
-      thumb: "/assets/rx/4-s.webp",
-      category: "Rallycross",
-      album: "Lousada",
-    },
-    {
-      id: "rx3",
-      title: "Diante da bancada",
-      caption: "",
-      album_id: "lousada",
-      preview: "/assets/rx/3.webp",
-      thumb: "/assets/rx/3-s.webp",
-      category: "Rallycross",
-      album: "Lousada",
-    },
-    {
-      id: "rx2",
-      title: "Salto junto ao muro",
-      caption: "",
-      album_id: "limite",
-      preview: "/assets/rx/2.webp",
-      thumb: "/assets/rx/2-s.webp",
-      category: "Rallycross",
-      album: "No limite",
-    },
-    {
-      id: "rx1",
-      title: "Capotamento na curva",
-      caption: "",
-      album_id: "limite",
-      preview: "/assets/rx/1.webp",
-      thumb: "/assets/rx/1-s.webp",
-      category: "Rallycross",
-      album: "No limite",
-    },
-    {
-      id: "rx0",
-      title: "Duelo na terra",
-      caption: "",
-      album_id: "terra",
-      preview: "/assets/rx/0.webp",
-      thumb: "/assets/rx/0-s.webp",
-      category: "Rallycross",
-      album: "Terra no ar",
-    },
-  ],
-};
-
+import { portfolio } from "./photos.js";
+const { albums, photos: archive } = portfolio;
 const page = document.body.dataset.page,
   q = new URLSearchParams(location.search);
 const section = (title, body, url = "", link = "Ver tudo") =>
@@ -396,10 +267,16 @@ async function gallery() {
   for (const el of [$("select"), $("#fav")])
     el.onchange = () => $(".tools").requestSubmit();
   try {
-    const { images } = await api(
+    const { images, portfolio: edited } = await api(
       "public/gallery" +
         (q.get("event") ? "?event=" + encodeURIComponent(q.get("event")) : ""),
     );
+    if (edited)
+      for (const x of archive)
+        Object.assign(
+          x,
+          edited.find((y) => y.id === x.id),
+        );
     all = [...images.filter((x) => /^[a-f0-9-]+$/i.test(x.id)), ...archive];
   } catch {
     root.insertAdjacentHTML(
@@ -553,9 +430,15 @@ async function start() {
     }));
 
     const start = (events || [])
-      .filter((e) => ["upcoming", "live"].includes(e.status))
+      .filter(
+        (e) =>
+          ["upcoming", "live"].includes(e.status) &&
+          !(e.id.startsWith("fpak-") && e.status === "upcoming"),
+      )
       .sort((a, b) => a.start_date.localeCompare(b.start_date));
-    const past = (events || []).filter((e) => !start.includes(e));
+    const past = (events || []).filter(
+      (e) => !["upcoming", "live"].includes(e.status),
+    );
     root.innerHTML =
       (!events
         ? '<p role="status">Não foi possível carregar as provas adicionais.</p>'

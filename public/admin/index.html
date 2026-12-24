@@ -7,7 +7,7 @@
     <meta name="theme-color" content="#0a0d0e" />
     <title>Admin | Telmo Partilhas Rallycross</title>
     <link rel="icon" href="/assets/icon.png" />
-    <link rel="stylesheet" href="/css/admin.css?v=3" />
+    <link rel="stylesheet" href="/css/admin.css?v=28" />
   </head>
   <body>
     <aside>
@@ -145,7 +145,7 @@
           </article>
         </div>
         <article>
-          <h3>Últimos carregamentos</h3>
+          <h3>Biblioteca fotográfica</h3>
           <div id="recent"></div>
         </article>
       </section>
@@ -198,6 +198,11 @@
           </div>
           <form id="driver-form" class="admin-form">
             <label
+              >Associar conta a um perfil<select name="profile_id" id="profile">
+                <option value="">Novo piloto</option>
+              </select></label
+            >
+            <label
               >Nome completo<input name="name" required maxlength="140"
             /></label>
             <div class="form-row">
@@ -229,6 +234,7 @@
         </article>
         <article>
           <h3>Pilotos</h3>
+          <p id="roster-count"></p>
           <input
             class="filter"
             type="search"
@@ -353,6 +359,14 @@
             placeholder="Filtrar lista…"
           />
           <div class="admin-list" id="sessions-list"></div>
+          <h3>Finais de 2026</h3>
+          <input
+            class="filter"
+            type="search"
+            aria-label="Filtrar finais"
+            placeholder="Prova ou categoria"
+          />
+          <div class="admin-list" id="past-list"></div>
         </article>
       </section>
       <section class="admin-panel" id="inscricoes" hidden>
@@ -381,8 +395,7 @@
             <label
               >Código do transponder<input
                 name="transponder_code"
-                required
-                placeholder="Código lido pelo decoder" /></label
+                placeholder="Opcional para tempos manuais" /></label
             ><button class="admin-btn admin-btn-accent">
               REGISTAR INSCRIÇÃO →
             </button>
@@ -401,6 +414,15 @@
         </article>
       </section>
       <section class="admin-panel" id="tempos" hidden>
+        <article class="wide-panel">
+          <small>Krono Racing · Arquivo 2026</small>
+          <h3>Tempos das finais</h3>
+          <div class="form-row">
+            <label>Prova<select id="past-event"></select></label
+            ><label>Categoria<select id="past-class"></select></label>
+          </div>
+          <div id="past-times"></div>
+        </article>
         <article>
           <div class="panel-head">
             <div>
@@ -449,9 +471,9 @@
           <h3>Passagens em direto</h3>
           <div id="laps"></div>
           <div class="timing-note">
-            A primeira passagem de transponder inicia a referência. A passagem
-            seguinte gera a volta. O tempo mínimo configurado evita duplicações
-            no loop.
+            <a href="#inscricoes">Inscreve os pilotos</a> na prova. Em
+            <a href="#sessoes">Sessões</a>, cria e inicia a sessão para registar
+            voltas aqui.
           </div>
         </article>
       </section>
@@ -514,9 +536,20 @@
             placeholder="Filtrar lista…"
           />
           <div class="admin-list" id="media-list"></div>
+          <form id="photo-edit" hidden>
+            <h3>Editar fotografia da galeria</h3>
+            <input type="hidden" name="id" /><label
+              >Título<input name="title" maxlength="180" required
+            /></label>
+            <label
+              >Legenda<textarea name="caption" maxlength="500"></textarea>
+            </label>
+            <button class="admin-btn">Guardar na galeria</button>
+            <p id="photo-result" role="status"></p>
+          </form>
         </article>
       </section>
     </main>
-    <script src="/js/admin.js?v=maintenance1" defer></script>
+    <script src="/js/admin.js?v=catalog28" defer></script>
   </body>
 </html>

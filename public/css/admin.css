@@ -457,3 +457,36 @@ button:disabled {
     grid-template-columns: 1fr 1fr;
   }
 }
+.wide-panel {
+  grid-column: 1/-1;
+}
+.finish {
+  max-height: 250px;
+  overflow: auto;
+  font-variant-numeric: tabular-nums;
+  margin: 12px 0;
+}
+.finish .list-row:first-child,
+.wide-panel a,
+.timing-note a,
+#photo-result {
+  color: var(--a);
+}
+#photo-edit {
+  margin-top: 24px;
+}
+#media-list .list-row {
+  flex-wrap: wrap;
+}
+#media-list span {
+  min-width: 88px;
+}
+.admin-panel article,
+.admin-panel form,
+.admin-panel label,
+.admin-panel select {
+  min-width: 0;
+}
+[hidden] {
+  display: none !important;
+}

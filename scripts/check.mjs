@@ -3,6 +3,8 @@ import { existsSync, readFileSync } from 'node:fs';
 
 const files = [
   'src/worker.js',
+  'src/catalog.js',
+  'public/js/photos.js',
   'public/js/site.js',
   'public/js/results.js',
   'public/js/tracks.js',
