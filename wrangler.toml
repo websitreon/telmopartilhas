@@ -2,9 +2,9 @@ name = "telmopartilhas"
 main = "src/worker.js"
 compatibility_date = "2026-12-24"
 
-# Publicação no Worker existente telmopartilhas.
-# As rotas e o domínio já associados são mantidos no Cloudflare Dashboard.
-workers_dev = false
+# Publicacao no Worker existente telmopartilhas.
+# As rotas e o dominio ja associados sao mantidos no Cloudflare Dashboard.
+workers_dev = true
 keep_vars = true
 
 [assets]
