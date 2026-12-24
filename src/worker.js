@@ -1,3 +1,4 @@
+import { maintenance } from './maintenance.js';
 const encoder = new TextEncoder();
 const SESSION_COOKIE = 'tp_driver';
 const DRIVER_SESSION_DAYS = 30;
@@ -507,6 +508,10 @@ export default {
   async fetch(request, env) {
     try {
       const url = new URL(request.url);
+      if(env.MAINTENANCE==='on'){
+        if(url.hostname==='telmopartilhas.pt' && url.pathname==='/admin') return Response.redirect(url.origin+'/admin/',302);
+        return withSecurity(await maintenance(request,env,url,requireAdmin,route));
+      }
       if (url.hostname.endsWith('.workers.dev') && url.hostname !== 'telmopartilhas.websitreon.workers.dev') {
         if (url.pathname === '/portal' || url.pathname === '/portal.html') return Response.redirect('https://telmopartilhas.pt/portal',302);
         if (url.pathname.startsWith('/admin') || (url.pathname.startsWith('/api/') &&

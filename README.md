@@ -136,3 +136,9 @@ físico depende do fabricante/protocolo utilizado nas provas.
 O rodapé liga a /admin/. O menu navega entre a visão geral, a capa, as fotografias e cinco áreas desportivas. Em Página inicial, escolher três fotografias distintas, rever o texto e usar Guardar e publicar. O pedido autenticado POST /api/admin/cover recebe first, second, intro, image0, image1 e image2 em JSON. Os IDs das imagens são referências do portefólio rx0 a rx9 ou identificadores de ficheiros públicos. O servidor valida as referências. A primeira gravação cria tp_home_cover na D1 existente e cada atualização grava a capa e uma entrada em audit_log na mesma transação. GET /api/public/home devolve cover ou null para a seleção editorial de origem.
 
 A pesquisa pública consulta páginas, fotografias, pilotos e provas publicados dentro dos limites da API. A cronometragem consulta a API a cada dez segundos com o separador visível. O gráfico do piloto agrupa as últimas 100 passagens válidas por sessão. O botão Ver site abre a página pública e mantém a sessão do Access.
+
+## Suspender e reabrir
+
+Em wrangler.toml, MAINTENANCE = "on" suspende as páginas públicas, ficheiros de galeria, portal e API, incluindo a ingestão de tempos. Os visitantes recebem HTTP 503 e uma indicação de nova tentativa dentro de uma hora. Não existe reabertura programada. O painel no domínio oficial requer a sessão Cloudflare Access autorizada. Durante a pausa, recarregar /admin/ antes de editar. O modo não apaga cópias já descarregadas.
+
+Para reabrir, alterar MAINTENANCE para "off" em main e aguardar Workers Builds. Confirmar a página inicial, a galeria e o portal. As pré-visualizações de versões permanecem desligadas até repor preview_urls = true. Testar a política com node tests/maintenance.mjs.

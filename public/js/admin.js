@@ -13,8 +13,9 @@
           "'": "&#39;",
         })[c],
     );
+  const base = document.body.dataset.maintenance === "on" ? "/admin/painel" : "";
   async function api(url, options = {}) {
-    const r = await fetch(url, {
+    const r = await fetch(base + url, {
       credentials: "same-origin",
       cache: "no-store",
       ...options,
@@ -107,7 +108,7 @@
       cache.media
         .map(
           (m) =>
-            `<div class="list-row"><img loading="lazy" src="${esc(m.url)}" alt=""><span><b>${esc(m.title || m.filename)}</b><small>${esc(m.event_name || "Sem prova")} · ${m.is_public ? "PÚBLICA" : "PRIVADA"}</small></span><a href="${esc(m.url)}" target="_blank">ABRIR →</a></div>`,
+            `<div class="list-row"><img loading="lazy" src="${esc(base + m.url)}" alt=""><span><b>${esc(m.title || m.filename)}</b><small>${esc(m.event_name || "Sem prova")} · ${m.is_public ? "PÚBLICA" : "PRIVADA"}</small></span><a href="${esc(base + m.url)}" target="_blank">ABRIR →</a></div>`,
         )
         .join("") || '<p class="list-empty">Ainda sem fotografias.</p>';
     document.querySelectorAll("[data-session-action]").forEach((button) =>
@@ -432,7 +433,7 @@
         .slice(0, 6)
         .map(
           (m) =>
-            `<a href="${esc(m.url)}" target="_blank" rel="noopener"><img src="${esc(m.url)}" alt="${esc(m.title || m.filename)}"><small>${m.is_public ? "Pública" : "Privada"}</small></a>`,
+            `<a href="${esc(base + m.url)}" target="_blank" rel="noopener"><img src="${esc(base + m.url)}" alt="${esc(m.title || m.filename)}"><small>${m.is_public ? "Pública" : "Privada"}</small></a>`,
         )
         .join("") || "<p>Ainda não há carregamentos.</p>";
     setupCover();
@@ -484,8 +485,8 @@
     $("#mini").style.backgroundImage =
       'linear-gradient(90deg,#030507ed,transparent),url("' +
       (/^rx\d$/.test(id)
-        ? "/assets/rx/" + id[2] + ".webp"
-        : "/api/media/" + encodeURIComponent(id)) +
+        ? base + "/assets/rx/" + id[2] + ".webp"
+        : base + "/api/media/" + encodeURIComponent(id)) +
       '")';
     $("#mini strong").textContent = data.first + "\n" + data.second;
     $("#mini p").textContent = data.intro;

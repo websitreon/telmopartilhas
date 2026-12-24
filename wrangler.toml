@@ -5,12 +5,13 @@ compatibility_date = "2026-11-01"
 # Publicacao no Worker existente telmopartilhas.
 # As rotas e o dominio ja associados sao mantidos no Cloudflare Dashboard.
 workers_dev = true
+preview_urls = false
 keep_vars = true
 
 [assets]
 directory = "./public"
 binding = "ASSETS"
-run_worker_first = ["/api/*", "/admin*", "/portal", "/portal.html"]
+run_worker_first = true
 not_found_handling = "404-page"
 
 [[d1_databases]]
@@ -24,5 +25,6 @@ binding = "MEDIA"
 bucket_name = "telmo-partilhas-rx-media"
 
 [vars]
+MAINTENANCE = "on"
 ADMIN_EMAILS = "websitreon@gmail.com"
 TIMING_MIN_LAP_MS = "8000"
