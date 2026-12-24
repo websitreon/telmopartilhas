@@ -1,71 +1,487 @@
-(() => {
-  'use strict';
-  const $ = (s, root = document) => root.querySelector(s);
-  const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const date = value => value ? new Date(value).toLocaleDateString('pt-PT', { day:'2-digit', month:'short', year:'numeric' }) : 'Data a anunciar';
-  const time = ms => {
-    if (ms == null || !Number.isFinite(Number(ms))) return '—';
-    const n = Number(ms), m = Math.floor(n / 60000), s = Math.floor((n % 60000) / 1000), milli = n % 1000;
-    return `${m}:${String(s).padStart(2,'0')}.${String(milli).padStart(3,'0')}`;
-  };
-  async function api(url) { const r = await fetch(url, { credentials:'same-origin', cache:'no-store' }); const data = await r.json(); if (!r.ok || data.ok === false) throw new Error(data.error || `HTTP ${r.status}`); return data; }
-  function table(rows) {
-    return `<div class="live-table-wrap"><table class="data-table"><thead><tr><th>POS.</th><th>Nº</th><th>PILOTO</th><th>VOL.</th><th>TEMPO TOTAL</th><th>MELHOR VOLTA</th></tr></thead><tbody>${rows.map(r => `<tr><td>${r.position}</td><td><span class="car-number">${esc(r.car_number)}</span></td><td><b>${esc(r.driver_name)}</b><small style="display:block;color:#80908d">${esc(r.category || r.team || '')}</small></td><td>${r.lap_count}</td><td>${time(r.total_time_ms)}</td><td>${time(r.best_lap_ms)}</td></tr>`).join('') || '<tr><td colspan="6">Ainda sem passagens registadas.</td></tr>'}</tbody></table></div>`;
+import { $, root, api, esc, ms, img, table, opts, bind } from "./common.js";
+const page = document.body.dataset.page,
+  q = new URLSearchParams(location.search);
+const section = (title, body, url = "", link = "Ver tudo") =>
+  `<section class="block"><div class="head"><h2>${esc(title)}</h2>${url ? `<a class="link" href="${url}">${link} →</a>` : ""}</div>${body}</section>`;
+const cards = (rows, render, empty = "Sem publicações de momento.") =>
+  rows.length
+    ? '<div class="cards">' + rows.map(render).join("") + "</div>"
+    : "<p>" + empty + "</p>";
+const date = (x) =>
+  new Date(x).toLocaleDateString("pt-PT", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
+const status = (x) =>
+  ({
+    upcoming: "Agendada",
+    completed: "Terminada",
+    live: "Em direto",
+    cancelled: "Cancelada",
+    scheduled: "Agendada",
+    finished: "Terminada",
+  })[x] || "—";
+const link = (v, label) =>
+  /^https:\/\//i.test(v)
+    ? `<a href="${esc(v)}" rel="noopener noreferrer">${esc(label)} →</a>`
+    : "";
+const picture = (x, small = true) =>
+  x ? `<img loading="lazy" src="${img(x, small)}" alt="">` : "";
+const article = (x) =>
+  `<a class="panel" href="/artigo/${x.id}">${picture(x.image)}<small>${esc(x.kind)}</small><h3>${esc(x.title)}</h3>${esc(x.body.slice(0, 125))}…</a>`;
+const driver = (x) =>
+  `<article class="panel">${picture(x.portrait)}<span class="label">#${esc(x.car_number)} / ${esc(x.category)}</span><h3>${esc(x.name)}</h3>${esc([x.team, x.car].filter(Boolean).join(" · "))}<p>${esc(x.bio)}</p><small>${esc(x.sponsors)}</small>${link(x.social, "Perfil")} <a href="/galeria?q=${encodeURIComponent(x.name)}">Fotografias →</a></article>`;
+const album = (x) =>
+  `<a class="tile" href="/galeria?album=${x.id}">${picture(x.cover)}<span class="label">${esc(x.category || "Portefólio")}</span><h3>${esc(x.name)} →</h3></a>`;
+const contact = `<form id="contacto"><label>O teu email<input type="email" name="email" required autocomplete="email"></label><label>Assunto<select name="kind">${["Contacto", "Reportagem", "Compra de fotografia", "Conta de piloto", "Recuperar acesso", "Pedido RGPD"].map((x) => "<option>" + x + "</option>").join("")}</select></label><label>Mensagem<textarea name="body" maxlength="4000" required>${q.has("foto") ? "Fotografia " + esc(q.get("foto")) : ""}</textarea></label><div><input id="consent" type="checkbox" name="consent" required> <label style="display:inline" for="consent">Autorizo o tratamento dos dados para responder ao pedido.</label> <a class="link" href="/privacidade">Privacidade</a></div><div class="challenge"></div><button type="submit" class="primary">Enviar pedido</button><output></output></form>`;
+let site, cfg;
+function eventCard(x) {
+  const list = site.sessions.filter((s) => s.event_id === x.id);
+  return `<article class="panel"><div class="label">${date(x.start_date)} · ${status(x.status)}</div><h3>${esc(x.name)}</h3>${esc([x.circuit, x.venue, x.location, x.region].filter(Boolean).join(" · "))}<p>${esc(x.description)}</p><small>${esc(x.info)}</small>${list.map((s) => `<p><a href="/classificacoes?id=${s.id}">${esc(s.name)} · ${status(s.status)} →</a><small>${esc(s.scheduled_at.replace("T", " ").slice(0, 16))}</small></p>`).join("")}<a href="/galeria?event=${x.id}">Galeria →</a></article>`;
+}
+function carousel() {
+  const slides = ["rx0", "rx8", "rx4"].map((id, i) => [
+    cfg["Banner " + (i + 1)] || id,
+    cfg["Legenda " + (i + 1)] ||
+      ["Duelo na terra", "Sob os holofotes", "Euro RX de Portugal"][i],
+  ]);
+  let n = 0;
+  function show(delta) {
+    n = (n + delta + 3) % 3;
+    $("#cover").src =
+      slides[n][0] === "rx0" ? "/assets/rx/0.webp" : img(slides[n][0]);
+    $("#caption").textContent = $("#cover").alt = slides[n][1];
+    $("#slide").textContent = "0" + (n + 1);
+    $(".line").style.setProperty("--progress", ((n + 1) * 100) / 3 + "%");
   }
-  function liveCard(snapshot, target) {
-    if (!target) return;
-    if (!snapshot.live) {
-      target.innerHTML = `<div class="live-empty"><span class="live-dot muted"></span><div><b>SEM SESSÕES EM DIRETO</b><small>Quando uma sessão começar, os tempos aparecem aqui automaticamente.</small></div></div><span class="live-watermark">LIVE</span>`;
+  $("#prev").onclick = () => show(-1);
+  $("#next").onclick = () => show(1);
+  show(0);
+  $("#headline").textContent = cfg.Título || "Rallycross";
+  $("#second").textContent = cfg["Segunda linha"] || "em foco.";
+  $("#strap").textContent = cfg.Subtítulo || "Fotografia de automobilismo";
+}
+function lightbox(items, initial, personal = false) {
+  const dialog = document.createElement("dialog");
+  document.body.append(dialog);
+  let i = initial;
+  function show(delta) {
+    i = (i + delta + items.length) % items.length;
+    const x = items[i];
+    dialog.innerHTML = `<img src="${img(x.id)}" alt="${esc(x.title)}"><div>${esc(x.title)} · ${i + 1} / ${items.length}</div><small>${esc(x.caption)}</small><div class="actions"><button aria-label="Anterior" id="back">←</button><button aria-label="Seguinte" id="forward">→</button>${personal ? "" : '<button id="save">' + (x.saved ? "♥ Guardada" : "♡ Favorita") + '</button><button id="share">Partilhar</button>'}${x.download ? '<a class="button" download href="' + img(x.id) + '?download">Descarregar</a>' : '<a class="button" href="/servicos?foto=' + x.id + '#contacto">Pedir foto</a>'}<button id="close">Fechar ×</button></div><output></output>`;
+    $("#back").onclick = () => show(-1);
+    $("#forward").onclick = () => show(1);
+    $("#close").onclick = () => dialog.close();
+    if (!personal) {
+      $("#save").onclick = async () => {
+        try {
+          await api("favorite", { id: x.id, save: !x.saved });
+          x.saved = !x.saved;
+          show(0);
+        } catch (e) {
+          dialog.querySelector("output").textContent = e.message;
+        }
+      };
+      $("#share").onclick = async () => {
+        const url = location.origin + "/galeria?photo=" + x.id;
+        try {
+          if (navigator.share) await navigator.share({ url });
+          else {
+            await navigator.clipboard.writeText(url);
+            dialog.querySelector("output").textContent = "Ligação copiada.";
+          }
+        } catch {
+          dialog.querySelector("output").textContent = url;
+        }
+      };
+    }
+    $("#close").focus();
+  }
+  dialog.onkeydown = (e) => {
+    if (e.key === "ArrowLeft") show(-1);
+    if (e.key === "ArrowRight") show(1);
+  };
+  dialog.onclose = () => dialog.remove();
+  show(0);
+  dialog.showModal();
+}
+export function photos(target, items, personal = false) {
+  target.innerHTML =
+    items
+      .map(
+        (x, i) =>
+          `<button class="photo" data-index="${i}"><img loading="lazy" src="${img(x.id, true)}" alt="${esc(x.title || "Fotografia")}"></button>`,
+      )
+      .join("") || "<p>Sem fotografias.</p>";
+  target.onclick = (e) => {
+    const el = e.target.closest("button");
+    if (el) lightbox(items, +el.dataset.index, personal);
+  };
+}
+async function gallery() {
+  const filters = {
+    album: [site.albums, "Álbuns"],
+    event: [site.events, "Provas"],
+    championship: [
+      [...new Set(site.events.map((x) => x.championship))],
+      "Campeonatos",
+    ],
+    season: [site.seasons, "Épocas"],
+    category: [
+      [
+        ...new Set(
+          [...site.albums, ...site.drivers]
+            .map((x) => x.category)
+            .filter(Boolean),
+        ),
+      ],
+      "Categorias",
+    ],
+  };
+  root.innerHTML = `<form class="tools" style="max-width:none"><input name="q" aria-label="Piloto ou número" placeholder="Piloto ou número" value="${esc(q.get("q"))}">${Object.entries(
+    filters,
+  )
+    .map(
+      ([k, [rows, title]]) =>
+        `<select aria-label="${title}" name="${k}">${opts(rows, title)}</select>`,
+    )
+    .join(
+      "",
+    )}<span><input name="fav" type="checkbox" id="fav" ${q.has("fav") ? "checked" : ""}> <label style="display:inline" for="fav">Favoritas</label></span><button class="primary">Pesquisar</button><a href="/galeria">Limpar</a></form><div class="grid"></div><div class="tools" id="more"></div>`;
+  for (const k in filters) $("[name=" + k + "]").value = q.get(k) || "";
+  let items = [];
+  async function more() {
+    q.set("offset", items.length);
+    const next = await api("public/gallery?" + q);
+    items.push(...next);
+    photos($(".grid"), items);
+    $("#more").innerHTML =
+      next.length === 24 ? "<button>Carregar mais</button>" : "";
+    if ($("#more button")) $("#more button").onclick = more;
+  }
+  await more();
+  if (q.has("photo") && items.length) lightbox(items, 0);
+}
+let previous = {},
+  updating = false;
+async function live() {
+  if (updating) return;
+  updating = true;
+  try {
+    const id = q.get("id") || "";
+    const b = await api(
+      "public/live" + (id ? "?id=" + encodeURIComponent(id) : ""),
+    );
+    const el = $("#live");
+    if (!b) {
+      el.innerHTML =
+        '<div class="panel">Sem sessões em direto. <a href="/calendario">Consultar calendário →</a></div>';
       return;
     }
-    target.innerHTML = `<div class="live-title"><div><p class="eyebrow"><span class="pulse"></span> EM DIRETO · ${esc(snapshot.session.event_name)}</p><h3>${esc(snapshot.session.name)}</h3><small>${esc(snapshot.session.venue || 'Pista')}</small></div><span class="pill-live">● LIVE</span></div>${table(snapshot.standings.slice(0,8))}<span class="live-watermark">LIVE</span>`;
+    const { session: s, rows } = b;
+    el.innerHTML =
+      `<div class="head"><h3>${esc(s.event_name)} / ${esc(s.name)}</h3><span class="${s.official ? "best" : "warn"}">${s.official ? "Oficial" : "Provisório"} · ${status(s.status)} · ${esc(s.flag)}</span></div>` +
+      table(
+        "Pos.|N.º|Piloto|Equipa|Categoria|Voltas|Última|Melhor|Total|Líder|Anterior|Joker|Pen.|Estado|Pts",
+        rows.map((x) => {
+          const old = previous[x.entry_id];
+          previous[x.entry_id] = x.position;
+          return [
+            x.position +
+              (old && old !== x.position
+                ? old > x.position
+                  ? '<span class="best"> ▲</span>'
+                  : '<span class="danger"> ▼</span>'
+                : ""),
+            esc(x.car_number),
+            esc(x.name),
+            esc(x.team),
+            esc(x.category),
+            x.laps,
+            ms(x.last),
+            '<b class="' +
+              (x.fastest ? "best" : "") +
+              '">' +
+              ms(x.best) +
+              "</b>",
+            ms(x.adjusted),
+            ms(x.gap),
+            ms(x.interval),
+            x.joker,
+            x.penalty
+              ? '<span class="warn">+' + ms(x.penalty) + "</span>"
+              : "—",
+            esc(x.state),
+            x.points,
+          ];
+        }),
+      );
+  } catch {
+    $("#live").textContent = "Sem ligação aos tempos. A tentar novamente…";
+  } finally {
+    updating = false;
   }
-  async function loadHome() {
-    try {
-      const data = await api('/api/public/home');
-      liveCard(data.live, $('#live-card'));
-      const events = $('#events-grid');
-      if (events) events.innerHTML = data.events.length ? data.events.map((e,i) => `<article class="event-card"><span class="event-index">${String(i+1).padStart(2,'0')}</span><span class="event-status">${e.status === 'live' ? '● EM DIRETO' : e.status === 'completed' ? 'CONCLUÍDA' : 'CALENDÁRIO'}</span><div><h3>${esc(e.name)}</h3><p>${esc(e.championship || '')}</p></div><div class="event-date"><span>${date(e.start_date)}</span><b>${esc(e.venue || e.circuit || 'Portugal')}</b></div></article>`).join('') : '<div class="empty-state">O calendário será anunciado em breve.</div>';
-      const gallery = $('#gallery-preview');
-      if (gallery && data.gallery.length) gallery.innerHTML = data.gallery.slice(0,3).map((m,i) => `<a class="gallery-photo" href="/galeria.html"><img src="/api/media/${encodeURIComponent(m.id)}" alt="${esc(m.title || 'Fotografia Rallycross')}" loading="lazy"><figcaption>${esc(m.title || `MOMENTO ${String(i+1).padStart(2,'0')}`)}<small>${esc(m.caption || '')}</small></figcaption></a>`).join('');
-    } catch { liveCard({live:false}, $('#live-card')); const events=$('#events-grid'); if(events)events.innerHTML='<div class="empty-state">A plataforma está a ser preparada. Volta em breve.</div>'; }
+}
+function connect() {
+  live();
+  let ws;
+  function open() {
+    ws = new WebSocket(
+      (location.protocol === "https:" ? "wss://" : "ws://") +
+        location.host +
+        "/api/live",
+    );
+    ws.onmessage = live;
+    ws.onclose = () => setTimeout(open, 15000);
   }
-  async function loadDrivers() {
-    const grid = $('#drivers-grid'); if (!grid) return;
-    try { const data = await api('/api/public/drivers'); $('#driver-count').textContent = `${data.drivers.length} PILOTOS`; grid.innerHTML = data.drivers.length ? data.drivers.map(d => `<article class="driver-card"><div class="driver-number">${esc(d.car_number || '—')}</div><div><h3>${esc(d.name)}</h3><p>${esc(d.team || 'Equipa independente')}</p><small>${esc(d.category)}</small></div></article>`).join('') : '<div class="empty-state">Os pilotos inscritos serão publicados aqui.</div>'; }
-    catch { grid.innerHTML='<div class="empty-state">Não foi possível carregar os pilotos.</div>'; }
-  }
-  async function loadGallery() {
-    const grid = $('#gallery-grid'); if (!grid) return;
-    try { const data = await api('/api/public/gallery'); $('#gallery-count').textContent = `${data.images.length} FOTOGRAFIAS`; grid.innerHTML = data.images.length ? data.images.map(m => `<figure class="gallery-photo" data-photo="${esc(m.url)}" data-caption="${esc(m.title || m.event_name || 'Telmo Partilhas')}"><img src="${esc(m.url)}" alt="${esc(m.title || 'Fotografia de Rallycross')}" loading="lazy"><figcaption>${esc(m.title || m.event_name || 'Rallycross')}<small>${esc(m.caption || m.event_name || '')}</small></figcaption></figure>`).join('') : '<div class="empty-state">Ainda não existem fotografias publicadas. As próximas imagens serão carregadas pela administração.</div>';
-      grid.querySelectorAll('[data-photo]').forEach(item => item.addEventListener('click', () => { const box=$('#lightbox'); if(!box)return; $('#lightbox-image').src=item.dataset.photo; $('#lightbox-caption').textContent=item.dataset.caption; box.classList.add('open'); box.setAttribute('aria-hidden','false'); }));
-    } catch { grid.innerHTML='<div class="empty-state">Não foi possível carregar a galeria.</div>'; }
-  }
-  async function loadClassifications() {
-    const select = $('#session-select');
-    if (!select && !$('#classification-live')) return;
-    if (select) {
-      try { const data = await api('/api/public/sessions'); select.innerHTML='<option value="">Seleciona uma sessão</option>'+data.sessions.map(s=>`<option value="${esc(s.id)}">${esc(s.event_name)} · ${esc(s.name)} (${s.status==='live'?'LIVE':'Finalizada'})</option>`).join('');
-        select.addEventListener('change', () => loadStandings(select.value));
-        if (data.sessions[0]) { select.value=data.sessions[0].id; await loadStandings(select.value); }
-      } catch { $('#standings-table').innerHTML='<div class="empty-state">Ainda não existem resultados publicados.</div>'; }
+  open();
+  setInterval(() => {
+    if (!document.hidden) live();
+  }, 30000);
+}
+function ranking() {
+  root.innerHTML =
+    `<div class="tools"><select aria-label="Sessão" id="session">${opts(
+      site.sessions.map((s) => ({
+        id: s.id,
+        name: s.event_name + " / " + s.name,
+      })),
+      "Em direto",
+    )}</select></div><div id="live"></div>` +
+    section(
+      "Campeonato",
+      `<div class="tools"><select aria-label="Época" id="season">${opts(site.seasons, "Escolher época")}</select><select id="event" aria-label="Prova">${opts(site.events, "Todas as provas")}</select><select id="category" aria-label="Categoria">${opts([...new Set(site.standings.map((s) => s.category))], "Todas as categorias")}</select></div><div id="points"></div>`,
+    );
+  $("#session").value = q.get("id") || "";
+  $("#session").onchange = (e) =>
+    (location.href = "/classificacoes?id=" + e.target.value);
+  function update() {
+    const map = new Map();
+    for (const x of site.standings) {
+      if (
+        ($("#season").value || null) !== x.season_id ||
+        ($("#event").value && $("#event").value !== x.event_id) ||
+        ($("#category").value && $("#category").value !== x.category)
+      )
+        continue;
+      const r = map.get(x.driver_id) || {
+        name: x.name,
+        points: 0,
+        wins: 0,
+        best: null,
+      };
+      r.points += x.points;
+      r.wins += x.wins;
+      if (x.best && (!r.best || r.best > x.best)) r.best = x.best;
+      map.set(x.driver_id, r);
     }
-    async function refreshLive() { try { const live=await api('/api/public/live'); const target=$('#classification-live'); if(target)liveCard(live,target); } catch {} }
-    await refreshLive(); setInterval(refreshLive, 4000);
+    const list = [...map.values()].sort(
+      (a, b) =>
+        b.points - a.points ||
+        b.wins - a.wins ||
+        (a.best || Infinity) - (b.best || Infinity),
+    );
+    $("#points").innerHTML = table(
+      "Pos.|Piloto|Pontos|Vitórias|Melhor volta",
+      list.map((x, i) => [i + 1, esc(x.name), x.points, x.wins, ms(x.best)]),
+    );
   }
-  async function loadStandings(sessionId) {
-    const target=$('#standings-table'); if(!target||!sessionId){if(target)target.innerHTML='<div class="empty-state">Seleciona uma sessão para consultar a classificação.</div>';return;}
-    target.innerHTML='<div class="empty-state">A carregar classificação...</div>';
-    try { const data=await api(`/api/public/sessions/${encodeURIComponent(sessionId)}/standings`); target.innerHTML=table(data.standings); }
-    catch { target.innerHTML='<div class="empty-state">Não foi possível carregar esta classificação.</div>'; }
+  if (site.seasons.length) $("#season").selectedIndex = 1;
+  const records = new Map();
+  for (const x of site.standings) {
+    const e = site.events.find((e) => e.id === x.event_id);
+    if (!e?.circuit || !x.best) continue;
+    const key = e.circuit + " · " + x.category;
+    if (!records.has(key) || records.get(key).best > x.best)
+      records.set(key, x);
   }
-  function navigation() {
-    const button=$('.menu-toggle'), nav=$('.main-nav');
-    if(button&&nav)button.addEventListener('click',()=>{nav.classList.toggle('open');button.setAttribute('aria-expanded',String(nav.classList.contains('open')));});
-    $('#lightbox-close')?.addEventListener('click',()=>$('#lightbox').classList.remove('open'));
-    $('#lightbox')?.addEventListener('click',e=>{if(e.target.id==='lightbox')e.currentTarget.classList.remove('open');});
-    document.addEventListener('keydown',e=>{if(e.key==='Escape')$('#lightbox')?.classList.remove('open');});
-    document.querySelectorAll('[data-year]').forEach(x=>x.textContent=new Date().getFullYear());
+  if (records.size)
+    root.insertAdjacentHTML(
+      "beforeend",
+      section(
+        "Recordes no arquivo",
+        table(
+          "Circuito e categoria|Piloto|Volta",
+          Array.from(records, ([k, x]) => [esc(k), esc(x.name), ms(x.best)]),
+        ),
+      ),
+    );
+  for (const s of ["season", "event", "category"]) $("#" + s).onchange = update;
+  update();
+  connect();
+}
+function challenge() {
+  if (!site.sitekey || !$(".challenge")) return;
+  const script = document.createElement("script");
+  script.src =
+    "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+  script.onload = () =>
+    document
+      .querySelectorAll(".challenge")
+      .forEach((el) => window.turnstile.render(el, { sitekey: site.sitekey }));
+  document.head.append(script);
+}
+async function main() {
+  site = await api("public/site" + (page === "index" ? "?visit" : ""));
+  cfg = Object.fromEntries(site.settings.map((x) => [x.name, x.value]));
+  if (/^#[a-f0-9]{6}$/i.test(cfg.Cor))
+    document.documentElement.style.setProperty("--a", cfg.Cor);
+  if (cfg.Logótipo) $(".brand img").src = img(cfg.Logótipo);
+  $("#social").innerHTML =
+    ["Instagram", "Facebook", "YouTube"].map((k) => link(cfg[k], k)).join(" ") +
+    site.news
+      .filter((x) => x.kind === "Página")
+      .map((x) => `<a href="/artigo/${x.id}">${esc(x.title)}</a>`)
+      .join("");
+  const upcoming = site.events.filter((x) =>
+      ["upcoming", "live"].includes(x.status),
+    ),
+    news = site.news.filter((x) => x.kind !== "Página");
+  const search = document.createElement("details");
+  search.innerHTML =
+    '<summary>Pesquisar no site</summary><form><input type="search" aria-label="Pesquisar no site" name="term" placeholder="Pilotos, provas, notícias e fotografias" required minlength="2"><button type="submit">Pesquisar</button><output></output><div class="stack"></div></form>';
+  $("footer").before(search);
+  search.className = "wrap";
+  bind(search.querySelector("form"), async (d) => {
+    const hits = await api("public/search?q=" + encodeURIComponent(d.term));
+    search.querySelector(".stack").innerHTML = hits
+      .map(
+        (x) =>
+          '<a class="link" href="' +
+          esc(x.url) +
+          '">' +
+          esc(x.kind) +
+          " · " +
+          esc(x.title) +
+          "</a>",
+      )
+      .join("");
+    return hits.length + " resultados";
+  });
+  if (page === "index") {
+    carousel();
+    const last = site.sessions.find((x) => x.status === "finished"),
+      featured = site.drivers.filter((d) => d.featured);
+    root.innerHTML =
+      section(
+        cfg.Galerias || "Galerias em destaque",
+        cards(
+          site.albums.filter((a) => a.cover && a.featured).slice(0, 3),
+          album,
+        ),
+        "/galeria",
+        "Todas as fotografias",
+      ) +
+      section(
+        "Na pista",
+        '<div id="live"></div>',
+        last ? "/classificacoes?id=" + last.id : "/classificacoes",
+        last ? "Últimos resultados" : "Classificações",
+      ) +
+      section(
+        "Próximas provas",
+        cards(
+          upcoming.slice(0, 3),
+          eventCard,
+          "Ainda não há novas datas confirmadas.",
+        ),
+        "/calendario",
+        "Calendário",
+      ) +
+      (news.length
+        ? section(
+            "Últimas reportagens",
+            cards(news.slice(0, 3), article),
+            "/noticias",
+          )
+        : "") +
+      (featured.length
+        ? section("Pilotos em destaque", cards(featured, driver), "/pilotos")
+        : "") +
+      (site.sponsors.length
+        ? section(
+            "Parceiros",
+            cards(
+              site.sponsors,
+              (x) =>
+                `<div class="panel">${picture(x.image)}${link(x.url, x.name) || esc(x.name)}</div>`,
+            ),
+          )
+        : "") +
+      section("Contacta o Telmo", contact);
+    connect();
+  } else if (page === "galeria") await gallery();
+  else if (page === "calendario")
+    root.innerHTML =
+      cards(upcoming, eventCard, "Sem provas agendadas.") +
+      section(
+        "Arquivo",
+        cards(
+          site.events.filter((x) => !upcoming.includes(x)).reverse(),
+          eventCard,
+        ),
+      );
+  else if (page === "classificacoes") ranking();
+  else if (page === "noticias" || page === "pilotos") {
+    const isNews = page === "noticias",
+      list = isNews ? news : site.drivers;
+    const x = site.news.find((x) => location.pathname === "/artigo/" + x.id);
+    if (x)
+      root.innerHTML = `<article class="panel copy">${picture(x.image, false)}<h2>${esc(x.title)}</h2><p>${esc(x.body)}</p></article>`;
+    else {
+      root.innerHTML =
+        '<div class="tools"><input type="search" aria-label="Pesquisar" placeholder="Pesquisar por nome ou categoria"></div><div id="list"></div>';
+      const filter = () =>
+        ($("#list").innerHTML = cards(
+          list.filter((x) =>
+            Object.values(x)
+              .join(" ")
+              .toLowerCase()
+              .includes($("#content input").value.toLowerCase()),
+          ),
+          isNews ? article : driver,
+        ));
+      $("#content input").oninput = filter;
+      filter();
+    }
+  } else if (page === "portal")
+    await (await import("./portal.js")).portal(contact, photos);
+  else if (page === "servicos")
+    root.innerHTML =
+      `<div class="panel copy">${esc(cfg.Serviços || "Reportagens de provas, acompanhamento de pilotos e fotografias para equipas e parceiros. Indica a prova, o número do carro e como pretendes utilizar as imagens.")}</div>` +
+      section("Fazer um pedido", contact);
+  else
+    root.innerHTML =
+      '<div class="copy">' +
+      esc(
+        cfg[page] ||
+          {
+            privacidade:
+              "Os contactos e pedidos ficam na base de dados da plataforma para que a equipa possa responder. Os dados das contas são usados para gerir o acesso e associar fotografias e resultados. Para pedir acesso, retificação ou eliminação, seleciona Pedido RGPD no formulário de contacto.",
+            cookies:
+              "O portal usa cookies de sessão para autenticação. Ao guardar favoritas sem conta, o navegador recebe um identificador durante 180 dias. A administração usa Cloudflare Access. O Turnstile verifica os pedidos de acesso e contacto.",
+            termos:
+              "As fotografias são da autoria de Telmo Partilhas. Contacta o fotógrafo para combinar uma licença de utilização. Os tempos são provisórios até à validação indicada na sessão.",
+          }[page],
+      ) +
+      "</div>";
+  if ($("#contacto")) {
+    if (q.has("foto")) $("#contacto select").value = "Compra de fotografia";
+    bind($("#contacto"), async (data) => {
+      try {
+        await api("contact", { ...data, token: data["cf-turnstile-response"] });
+        $("#contacto").reset();
+        return "Pedido recebido pela equipa.";
+      } finally {
+        window.turnstile?.reset();
+      }
+    });
+    if (location.hash === "#contacto") $("#contacto").scrollIntoView();
   }
-  navigation(); loadHome(); loadDrivers(); loadGallery(); loadClassifications();
-})();
+  challenge();
+}
+main().catch((e) => {
+  root.textContent = "Não foi possível carregar esta página. " + e.message;
+  console.error(e);
+});
