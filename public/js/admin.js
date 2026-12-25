@@ -525,7 +525,7 @@
         second: "Sem filtros.",
         intro:
           "Da partida à bandeira de xadrez, pela objetiva de Telmo Partilhas.",
-        images: ["rx4", "rx0", "rx8"],
+        images: ["rx4"],
       };
       for (const key of ["first", "second", "intro"])
         form.elements[key].value = draft[key];
@@ -535,17 +535,10 @@
         .filter((x) => x.is_public)
         .map((x) => [x.id, x.title || x.filename]),
     ];
-    const ids = $("#choices select")
-      ? new FormData(form)
-          .getAll("image0")
-          .concat([form.elements.image1.value, form.elements.image2.value])
-      : draft.images;
-    $("#choices").innerHTML = ids
-      .map(
-        (id, i) =>
-          `<label>Fotografia 0${i + 1}<select name="image${i}">${(items.some(([k]) => k === id) ? items : [...items, [id, "Imagem atual"]]).map(([k, v]) => `<option value="${esc(k)}" ${id === k ? "selected" : ""}>${esc(v)}</option>`).join("")}</select></label>`,
-      )
-      .join("");
+    const id = form.elements.image0?.value || draft.images[0];
+    if (!items.some(([key]) => key === id)) items.push([id, "Imagem atual"]);
+    $("#choices").innerHTML =
+      `<label>Fotografia de capa<select name="image0">${items.map(([key, label]) => `<option value="${esc(key)}" ${id === key ? "selected" : ""}>${esc(label)}</option>`).join("")}</select></label>`;
     preview();
   }
   form.oninput = preview;

@@ -105,7 +105,7 @@ const status = (x) =>
     scheduled: "Agendada",
     finished: "Terminada",
   })[x] || "—";
-let slideClock;
+
 // A pré-visualização e a ampliação seguem a mesma ordem que a tira de imagens.
 for (const tile of document.querySelectorAll(".tile[data-album]")) {
   const buttons = Array.from(tile.querySelectorAll("[data-proof]"));
@@ -146,205 +146,24 @@ for (const tile of document.querySelectorAll(".tile[data-album]")) {
       selected,
     );
 }
-let gestures;
-function carousel(cover) {
-  gestures?.abort();
-  gestures = new AbortController();
-  const options = { passive: true, signal: gestures.signal };
-  const hero = $(".hero");
-  const play = $("#play-slides");
-  const photo = $("#cover"),
-    viewer = $(".view-photo");
-  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-  let progress;
-  function countdown() {
-    progress?.cancel();
-    if (!reduced.matches)
-      progress = play
-        .querySelector("circle")
-        .animate(
-          [{ strokeDashoffset: "100" }, { strokeDashoffset: "0" }],
-          5500,
-        );
-  }
-  const stop = () => {
-    progress?.cancel();
-    clearInterval(slideClock);
-    slideClock = null;
-    play.setAttribute("aria-label", "Reproduzir destaques");
-    play.setAttribute("aria-pressed", "false");
-  };
-  stop();
-  play.onclick = () => {
-    if (slideClock) return stop();
-    play.setAttribute("aria-label", "Pausar destaques");
-    play.setAttribute("aria-pressed", "true");
-    show(1);
-    countdown();
-    slideClock = setInterval(() => {
-      if (
-        !document.hidden &&
-        !document.querySelector("dialog[open]") &&
-        hero.getBoundingClientRect().bottom > 0
-      ) {
-        show(1);
-        countdown();
-      }
-    }, 5500);
-  };
-  hero.onkeydown = (e) => {
-    if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
-      e.preventDefault();
-      stop();
-      show(e.key === "ArrowLeft" ? -1 : 1);
-    }
-  };
-  const slides = (cover?.images || ["rx4", "rx0", "rx8"]).map((id, i) => {
-    const title =
-      cover?.captions[i] ||
-      (id === "rx8"
-        ? "Sob os holofotes"
-        : archive.find((x) => x.id === id)?.title) ||
-      "Telmo Partilhas";
-    const frame = $('[data-frame="' + i + '"] img');
-    frame.src = img(id, true);
-    return [id, title];
-  });
+// Compatível com as capas antigas que guardavam três fotografias.
+function setCover(cover) {
+  const id = cover?.images?.[0] || "rx4";
+  const title =
+    cover?.captions?.[0] ||
+    archive.find((x) => x.id === id)?.title ||
+    "Telmo Partilhas";
+  const photo = $("#cover");
+  $(".hero").dataset.shot = id;
+  photo.alt = title;
+  if (id !== "rx4") photo.src = img(id);
   if (cover) {
     $(".headline h1 span").textContent = cover.first;
     $(".headline h1 em").textContent = cover.second;
     $(".intro p").textContent = cover.intro;
   }
-  let n = 0;
-  const wide = matchMedia("(min-width:1152px) and (min-height:600px)");
-  function previews() {
-    if (!wide.matches) return;
-    for (const [selector, step] of [
-      [".wing.before", -1],
-      [".wing.after", 1],
-    ]) {
-      const button = $(selector),
-        index = (n + step + 3) % 3;
-      button.querySelector("img").src = img(slides[index][0]);
-      button.querySelector("span").textContent = "0" + (index + 1);
-      button.onclick = () => {
-        stop();
-        show(step);
-      };
-    }
-  }
-  wide.addEventListener("change", previews, options);
-  function show(delta) {
-    n = (n + delta + 3) % 3;
-    previews();
-    document
-      .querySelectorAll("[data-frame]")
-      .forEach((el, i) => el.setAttribute("aria-pressed", i === n));
-    const url = img(slides[n][0]);
-    const previousShot = hero.dataset.shot;
-    hero.dataset.shot = slides[n][0];
-    hero.querySelector(".previous")?.remove();
-    if (delta && !reduced.matches && photo.complete && photo.naturalWidth) {
-      // Manter a imagem visível até à descodificação da próxima.
-      const last = photo.cloneNode(false);
-      last.removeAttribute("id");
-      last.dataset.shot = previousShot;
-      last.classList.add("previous");
-      last.alt = "";
-      photo.after(last);
-      photo.src = url;
-      photo
-        .decode()
-        .then(() => {
-          if (!last.isConnected) return;
-          const fade = last.animate([{ opacity: 1 }, { opacity: 0 }], {
-            duration: 420,
-            easing: "ease-out",
-            fill: "forwards",
-          });
-          fade.onfinish = () => last.remove();
-        })
-        .catch(() => last.remove());
-    } else photo.src = url;
-    $("#caption").textContent = $("#cover").alt = slides[n][1];
-    $("#slide").textContent = "0" + (n + 1);
-    $(".line").style.setProperty("--progress", ((n + 1) * 100) / 3 + "%");
-  }
-  $("#prev").onclick = () => {
-    stop();
-    show(-1);
-  };
-  $("#next").onclick = () => {
-    stop();
-    show(1);
-  };
-  show(0);
-  const strip = $(".frames");
-  strip.onclick = (e) => {
-    const el = e.target.closest("[data-frame]");
-    if (el) {
-      stop();
-      show(Number(el.dataset.frame) - n);
-    }
-  };
-  $("#expand").onclick = () => {
-    stop();
-    lightbox(
-      slides.map(([id, title]) => ({
-        id,
-        title,
-        saved: sessionStorage["fav." + id] === "1",
-      })),
-      n,
-    );
-  };
-  let start,
-    suppressUntil = 0;
-  viewer.onclick = (event) => {
-    if (event.detail && performance.now() < suppressUntil) return;
-    $("#expand").click();
-  };
-  function resetDrag() {
-    start = null;
-    $(".headline").style.transform = "";
-  }
-  hero.addEventListener(
-    "touchstart",
-    (e) => {
-      resetDrag();
-      if (e.touches.length === 1) start = e.touches[0];
-    },
-    options,
-  );
-  hero.addEventListener(
-    "touchmove",
-    (e) => {
-      if (!start || e.touches.length !== 1) return resetDrag();
-      const dx = e.touches[0].clientX - start.clientX,
-        dy = e.touches[0].clientY - start.clientY;
-      if (Math.abs(dy) > Math.abs(dx) && Math.abs(dy) > 10) return resetDrag();
-      if (Math.abs(dx) > 10 && !reduced.matches)
-        $(".headline").style.transform =
-          "translateX(" + Math.max(-2.6, Math.min(2.6, dx / 35)) + "%)";
-    },
-    options,
-  );
-  hero.addEventListener("touchcancel", resetDrag, options);
-  hero.addEventListener(
-    "touchend",
-    (e) => {
-      if (!start) return;
-      const dx = e.changedTouches[0].clientX - start.clientX,
-        dy = e.changedTouches[0].clientY - start.clientY;
-      resetDrag();
-      if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.4) {
-        suppressUntil = performance.now() + 400;
-        stop();
-        show(dx < 0 ? 1 : -1);
-      }
-    },
-    options,
-  );
+  $(".view-photo").onclick = () =>
+    lightbox([{ id, title, saved: sessionStorage["fav." + id] === "1" }], 0);
 }
 if (page === "portal")
   document.addEventListener("pilot-view", (e) =>
@@ -382,6 +201,7 @@ function lightbox(items, initial, personal = false) {
     lens.onpointermove = (e) => {
       if (lens.classList.contains("enlarged")) point(e);
     };
+    $("#back").hidden = $("#forward").hidden = items.length < 2;
     $("#back").onclick = () => show(-1);
     $("#forward").onclick = () => show(1);
     $("#close").onclick = () => dialog.close();
@@ -606,14 +426,14 @@ function agenda(events) {
   );
 }
 async function home() {
-  import("./pista.js?v=39")
+  import("./pista.js?v=40")
     .then(({ drive }) => drive($(".hero")))
     .catch(() => {});
-  carousel();
+  setCover();
   const { events, live, gallery, cover } = await api("public/home").catch(
     () => ({ events: [], live: {}, gallery: [] }),
   );
-  if (cover) carousel(cover);
+  if (cover) setCover(cover);
   $("#agenda").innerHTML =
     (live.live
       ? section(

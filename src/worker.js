@@ -302,9 +302,9 @@ async function adminApi(request, env, url) {
     if(request.headers.get('Origin')!==url.origin || !request.headers.get('Content-Type')?.startsWith('application/json'))return json({ok:false,error:'Pedido inválido.'},403);
     const input=await bodyJson(request);
     const first=text(input.first,13),second=text(input.second,13),intro=text(input.intro,111);
-    const images=[input.image0,input.image1,input.image2];
-    if(!first||!second||!intro||first.length>12||second.length>12||intro.length>110||new Set(images).size!==3)
-      return json({ok:false,error:'Revê o texto e escolhe três fotografias diferentes.'},400);
+    const images=[input.image0];
+    if(!first||!second||!intro||first.length>12||second.length>12||intro.length>110||!input.image0)
+      return json({ok:false,error:'Revê o texto e escolhe uma fotografia de capa.'},400);
     const captions=[];
     for(const id of images){
       if(typeof id==='string' && /^rx[0-9]$/.test(id)){captions.push('');continue}

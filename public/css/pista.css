@@ -1,6 +1,6 @@
 /* A fotografia e o recorte usam o mesmo plano para preservar o alinhamento. */
 .hero {
-  height: clamp(650px, calc(100svh - 80px), 860px);
+  height: max(280px, calc(100svh - 81px));
   container-type: size;
 }
 .camera,
@@ -17,8 +17,11 @@
 }
 .scene {
   background: #090c0e;
-  --frame: min(956px, max(100cqw, 112cqh));
-  --axis: min(430px, 51cqh);
+  --frame: max(100cqw, 148.218cqh);
+  --axis: max(
+    calc(100cqh - var(--frame) * 0.22489),
+    min(51cqh, calc(78cqh - var(--frame) * 0.12))
+  );
 }
 .scene .exposure,
 .grid-cars {
@@ -57,7 +60,7 @@
   text-align: center;
 }
 .headline h1 {
-  font-size: min(16.6cqw, 22cqh, 168px);
+  font-size: min(16.6cqw, 22cqh);
   line-height: 1;
   letter-spacing: -0.025em;
   margin: 0;
@@ -92,7 +95,7 @@
 }
 .hero[data-shot="rx4"] .grid-cars {
   display: block;
-  background: url(/assets/rx/4.webp?v=39) center/cover;
+  background: url(/assets/rx/lousada-1912.webp) center/cover;
   clip-path: polygon(
     0 76%,
     17% 76%,
@@ -129,10 +132,10 @@
 }
 .hero:after {
   background: linear-gradient(
-    transparent 61%,
-    #070a0d33 68%,
-    #070a0df0 83%,
-    #070a0d 97%
+    transparent 63%,
+    #070a0d40 74%,
+    #070a0de6 91%,
+    #070a0d 100%
   );
   pointer-events: none;
 }
@@ -158,301 +161,81 @@
 .hero .intro .actions {
   justify-content: center;
 }
-.hero .strip {
-  border-top: 1px solid #ffffff26;
-  padding-top: 1.8cqh;
+
+.hero .view-photo:focus-visible {
+  outline-offset: -5px;
 }
-.hero .frames [aria-pressed="true"] {
-  border-color: var(--a);
+.hero .intro p {
+  margin-bottom: 1.5cqh;
 }
-.hero .slider .line {
-  display: block;
-  width: 75px;
+.hero:not([data-shot="rx4"]) .scene #cover {
+  inset: 0;
+  translate: none;
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
+  object-fit: cover;
 }
-.hero .slider .line,
-.hero .slider .line:before {
-  height: 2px;
-  transform: none;
+.hero:not([data-shot="rx4"]) .headline {
+  top: 32%;
+  translate: 0 -50%;
 }
-.hero .slider .total {
-  display: inline;
+.hero:not([data-shot="rx4"]) .headline h1 {
+  font-size: min(13cqw, 17cqh);
 }
-.hero #caption {
-  margin-left: 10px;
-}
-@media (max-width: 850px) {
-  .hero .slider .line,
-  .hero .slider .total {
-    display: none;
-  }
-}
-@media (max-aspect-ratio: 1/1) {
+@media (max-width: 1180px) {
   .hero {
-    height: clamp(600px, calc(100svh - 66px), 110vw);
-  }
-  .scene .exposure,
-  .grid-cars {
-    width: min(956px, max(100cqw, 96cqh));
-    top: 48%;
-  }
-  .headline {
-    top: 48%;
-    translate: 0 -85%;
-  }
-  .headline h1 {
-    font-size: 18cqw;
-  }
-  .hero:after {
-    background: linear-gradient(transparent 53%, #070a0d77 61%, #070a0d 72%);
-  }
-  .hero .heroInner {
-    gap: 3.5cqh;
-    padding-bottom: 3.5cqh;
-  }
-  .hero .intro p {
-    max-width: 380px;
-    margin-bottom: 2.4cqh;
+    height: max(280px, calc(100svh - 73px));
   }
 }
 @media (max-width: 620px) {
   .hero {
-    height: clamp(570px, calc(94svh - 66px), 760px);
+    height: max(400px, calc(100svh - 67px));
   }
-  .scene .exposure,
-  .grid-cars {
-    top: 44%;
-    width: max(100cqw, 93cqh);
-  }
-  .headline {
-    top: 44%;
-    translate: 0 -104%;
+  .headline h1 {
+    font-size: 18cqw;
   }
   .headline em {
     font-size: 10px;
-    bottom: 110%;
+    bottom: 115%;
   }
-  .hero:after {
-    background: linear-gradient(transparent 50%, #070a0d80 59%, #070a0d 70%);
+  .headline {
+    translate: 0 -125%;
   }
+}
+@container (aspect-ratio < 1.55) {
   .hero .intro p {
-    max-width: 310px;
-    font-size: 15px;
+    display: none;
   }
-  .hero .heroInner {
-    gap: 3.5cqh;
+  .headline {
+    translate: 0 -118%;
   }
-  .hero .strip {
-    padding-top: 2.5cqh;
+}
+@container (height < 650px) {
+  .hero .intro p {
+    display: none;
+  }
+  .hero .intro .actions .button {
+    padding: 9px 12px;
+    min-height: 38px;
+  }
+  .headline em {
+    font-size: 10px;
+  }
+}
+@container (aspect-ratio > 2.7) {
+  .headline h1 {
+    font-size: 16cqh;
+  }
+  .headline em {
+    display: none;
   }
 }
 @media (prefers-reduced-motion: no-preference) {
   .headline {
     transition: transform 0.32s ease-out;
   }
-  .headline h1 {
-    animation: grid-title 0.85s ease-out;
-  }
-  @keyframes grid-title {
-    from {
-      opacity: 0;
-      transform: translateY(25%);
-    }
-  }
 }
-/* Os restantes enquadramentos deixam o centro livre para o automóvel. */
-.hero:not([data-shot="rx4"]) .scene #cover,
-.hero .scene .previous:not([data-shot="rx4"]) {
-  height: auto;
-  width: min(1080px, max(100cqw, 102cqh));
-  aspect-ratio: 3/2;
-  top: 44%;
-  translate: -50% -50%;
-  left: 50%;
-  object-fit: contain;
-}
-.hero:not([data-shot="rx4"]) .headline {
-  top: 26%;
-  translate: 0 -50%;
-}
-.hero:not([data-shot="rx4"]) .headline h1 {
-  font-size: min(12cqw, 17cqh);
-}
-.hero:not([data-shot="rx4"]) .scene:before {
-  background: linear-gradient(#05090cbd, transparent 58%);
-}
-.hero:not([data-shot="rx4"]):after {
-  background: linear-gradient(transparent 46%, #070a0de6 82%, #070a0d 99%);
-}
-
-.scene img,
-.grid-cars {
-  mask-image: linear-gradient(to bottom, black 82%, transparent 100%);
-}
-.hero .heroInner {
-  max-width: 1220px;
-}
-.hero .wing {
+dialog .actions button[hidden] {
   display: none;
-}
-@media (min-width: 1152px) and (min-height: 600px) {
-  .hero .wing {
-    display: block;
-    position: absolute;
-    top: 10%;
-    height: 62%;
-    width: calc(50% - 500px);
-    border: 0;
-    padding: 0;
-    overflow: hidden;
-    isolation: isolate;
-    background: #06090c;
-    transition: opacity 0.32s ease;
-    opacity: 0.62;
-    mask-image: linear-gradient(transparent, #000 16%, #000 85%, transparent);
-  }
-  .hero .wing.before {
-    left: 0;
-    transform-origin: 100% center;
-    transform: perspective(1050px) rotateY(12deg);
-  }
-  .hero .wing.after {
-    right: 0;
-    transform-origin: 0 center;
-    transform: perspective(1050px) rotateY(-12deg);
-  }
-  .wing img {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    object-position: 55% 60%;
-    z-index: -1;
-  }
-  .wing.before img {
-    object-position: 64% 60%;
-  }
-  .wing span {
-    position: absolute;
-    bottom: 15%;
-    font: clamp(22px, 2.2vw, 40px) Track;
-    left: 20px;
-    text-shadow: 0 2px 6px black;
-  }
-  .wing.before span {
-    left: auto;
-    right: 20px;
-  }
-  .wing span:before {
-    content: "";
-    display: inline-block;
-    background: var(--a);
-    height: 0.76em;
-    width: 3px;
-    margin-right: 8px;
-    transform: skew(-12deg);
-  }
-  .hero .wing:is(:hover, :focus-visible) {
-    opacity: 1;
-  }
-  .hero .wing:focus-visible {
-    outline-offset: -4px;
-  }
-  .hero .scene #cover,
-  .hero .scene .previous {
-    width: 956px;
-  }
-  .hero:not([data-shot="rx4"]) .scene #cover,
-  .hero .scene .previous:not([data-shot="rx4"]) {
-    top: 40%;
-    width: 956px;
-  }
-}
-@media (max-width: 956px) {
-  .scene img,
-  .grid-cars {
-    mask-image: linear-gradient(
-      to bottom,
-      transparent,
-      black 10%,
-      black 84%,
-      transparent
-    );
-  }
-}
-@media (min-width: 861px) and (max-height: 820px) {
-  .hero .heroInner {
-    gap: 14px;
-    padding-bottom: 15px;
-  }
-  .hero .intro p {
-    margin-bottom: 10px;
-  }
-  .hero .strip {
-    padding-top: 10px;
-  }
-}
-@media (max-height: 520px) and (orientation: landscape) {
-  .hero {
-    height: clamp(370px, 100svh, 520px);
-  }
-  .hero .heroInner {
-    padding-bottom: 10px;
-    gap: 8px;
-  }
-  .hero .intro p {
-    display: none;
-  }
-  .hero .strip {
-    padding-top: 6px;
-    border: 0;
-  }
-  .hero .intro .actions .button {
-    min-height: 36px;
-    padding: 8px 12px;
-  }
-  .hero .slider button,
-  .hero #expand {
-    height: 36px;
-    width: 36px;
-  }
-  .hero .frames [data-frame] {
-    width: 55px;
-    height: 34px;
-  }
-  .hero .scene .exposure,
-  .hero .grid-cars,
-  .hero .headline {
-    top: 39%;
-  }
-  .hero .headline h1 {
-    font-size: 20cqh;
-  }
-  .headline em {
-    font-size: 10px;
-  }
-}
-
-.hero .scene .previous {
-  z-index: 1;
-}
-.hero .scene .previous ~ .grid-cars {
-  display: none;
-}
-
-@media (max-height: 520px) and (orientation: landscape) {
-  .hero {
-    height: clamp(355px, calc(100svh - 50px), 460px);
-  }
-}
-
-@media (max-width: 620px) {
-  .hero:not([data-shot="rx4"]) .scene #cover,
-  .hero .scene .previous:not([data-shot="rx4"]) {
-    width: max(100cqw, 82cqh);
-    top: 40%;
-  }
-  .hero:not([data-shot="rx4"]) .headline {
-    top: 18%;
-  }
 }
