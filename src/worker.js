@@ -1,3 +1,4 @@
+import {mediaPage} from "./media-page.js";
 import {assignPhoto,publishedPortfolio,library,download} from './delivery.js';
 import {finals,withCalendar,withRoster,useEvent,useDriver,photos,editPhoto} from './catalog.js';
 import { preview } from './preview.js';
@@ -204,12 +205,9 @@ async function publicApi(request, env, url) {
     return data ? json({ ok: true, ...data }) : json({ ok: false, error: 'Sessão não encontrada.' }, 404);
   }
   if (path === '/api/public/gallery' && request.method === 'GET') {
-    const eventId = text(url.searchParams.get('event'), 80);
-    const query = `SELECT m.id,m.title,m.caption,m.event_id,m.created_at,e.name AS event_name
-      FROM media m LEFT JOIN events e ON e.id=m.event_id WHERE m.is_public=1 AND m.content_type LIKE 'image/%'
-      ${eventId ? 'AND m.event_id=?' : ''} ORDER BY m.created_at DESC LIMIT 100`;
-    const data = eventId ? await env.DB.prepare(query).bind(eventId).all() : await env.DB.prepare(query).all();
-    return json({ ok: true, portfolio:await photos(env.DB), images: (data.results || []).map(x => ({ ...x, url: `/api/media/${x.id}` })) });
+    const page=await mediaPage(env.DB,url.searchParams);
+    if(!page)return json({ok:false,error:'Página inválida.'},400);
+    return json({ok:true,images:page.items,next:page.next,portfolio:url.searchParams.has('offset')?[]:await photos(env.DB)});
   }
   const mediaMatch = path.match(/^\/api\/media\/([a-f0-9-]+)$/i);
   if (mediaMatch && request.method === 'GET') return await mediaResponse(request, env, mediaMatch[1]);
@@ -468,9 +466,10 @@ async function adminApi(request, env, url) {
     return json({ ok: true, media: { id: mediaId, url: `/api/media/${mediaId}`, title: text(form.get('title'), 180), is_public: isPublic } }, 201);
   }
   if (path === '/api/admin/media' && request.method === 'GET') {
-    const rows = await env.DB.prepare(`SELECT m.id,m.driver_id,m.filename,m.content_type,m.size_bytes,m.title,m.caption,m.is_public,m.created_at,e.name AS event_name
-      FROM media m LEFT JOIN events e ON e.id=m.event_id ORDER BY m.created_at DESC LIMIT 100`).all();
-    return json({ ok: true, media: [...(rows.results || []).map(x => ({ ...x, url: `/api/media/${x.id}` })),...await publishedPortfolio(env.DB)] });
+    const page=await mediaPage(env.DB,url.searchParams,true);
+    if(!page)return json({ok:false,error:'Página inválida.'},400);
+    const builtins=url.searchParams.has('offset')?[]:await publishedPortfolio(env.DB);
+    return json({ok:true,media:[...page.items,...builtins],next:page.next});
   }
   return json({ ok: false, error: 'Endpoint administrativo não encontrado.' }, 404);
 }

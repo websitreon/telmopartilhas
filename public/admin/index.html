@@ -7,7 +7,7 @@
     <meta name="theme-color" content="#0a0d0e" />
     <title>Admin | Telmo Partilhas Rallycross</title>
     <link rel="icon" href="/assets/icon.png" />
-    <link rel="stylesheet" href="/css/admin.css?v=28" />
+    <link rel="stylesheet" href="/css/admin.css?v=review33" />
   </head>
   <body>
     <aside>
@@ -532,10 +532,14 @@
           <input
             class="filter"
             type="search"
-            aria-label="Filtrar Fotografias"
+            aria-label="Filtrar fotografias carregadas"
             placeholder="Filtrar lista…"
           />
           <div class="admin-list" id="media-list"></div>
+          <button type="button" class="admin-btn" id="more-media" hidden>
+            Carregar mais fotografias
+          </button>
+          <p id="more-status" role="status"></p>
           <form id="delivery" hidden>
             <h3>Entregar fotografia</h3>
             <p id="delivery-title"></p>
@@ -564,6 +568,6 @@
         </article>
       </section>
     </main>
-    <script src="/js/admin.js?v=delivery29" defer></script>
+    <script src="/js/admin.js?v=review33" defer></script>
   </body>
 </html>

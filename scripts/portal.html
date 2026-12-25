@@ -19,9 +19,12 @@
           required
           minlength="8"
           placeholder="A tua palavra-passe" /></label
-      ><button class="primary" type="submit">ENTRAR →</button>
+      ><label class="show-pass"
+        ><input type="checkbox" id="reveal" />Mostrar palavra-passe</label
+      ><button class="primary" type="submit">Entrar →</button>
       <p class="form-status" id="login-status" role="status"></p>
     </form>
+    <a class="link" href="/servicos#contacto">Pedir acesso ou ajuda →</a>
   </div>
   <div hidden id="portal-dashboard" class="portal-dashboard hidden">
     <div class="portal-welcome">
@@ -55,11 +58,15 @@
       <div class="form-row">
         <input
           name="current_password"
+          autocomplete="current-password"
+          aria-label="Palavra-passe atual"
           type="password"
           required
           placeholder="Palavra-passe atual"
         /><input
           name="new_password"
+          autocomplete="new-password"
+          aria-label="Nova palavra-passe"
           type="password"
           required
           minlength="10"

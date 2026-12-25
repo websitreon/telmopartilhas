@@ -1,10 +1,11 @@
 import { tracks, circuits, races27 } from "./tracks.js?v=30";
 import {
+  seasonDrivers,
   changeFinal,
   schedule,
   indexResults,
   results,
-} from "./results.js?v=30";
+} from "./results.js?v=33";
 const $ = (s) => document.querySelector(s),
   root = $("#content"),
   esc = (v) =>
@@ -279,6 +280,7 @@ function lightbox(items, initial, personal = false) {
     i = (i + delta + items.length) % items.length;
     const x = items[i];
     dialog.innerHTML = `<div class="lens"><img src="${img(x.id)}" alt="${esc(x.title)}"></div><div>${esc(x.title)} · ${i + 1} / ${items.length}</div><small>${esc(x.caption)}</small><div class="actions"><button aria-label="Anterior" id="back">←</button><button aria-label="Seguinte" id="forward">→</button>${personal ? "" : '<button id="save">' + (x.saved ? "♥ Guardada" : "♡ Favorita") + '</button><button id="share">Partilhar</button>'}<button id="zoom" aria-pressed="false">Ampliar 2×</button>${personal ? '<a class="button primary" download href="/api/driver/download/' + encodeURIComponent(x.id) + '">Descarregar ↓</a>' : '<a class="button" href="/servicos?foto=' + x.id + '#pedido">Pedir foto</a>'}<button id="close">Fechar ×</button></div><output></output>`;
+    dialog.setAttribute("aria-label", x.title || "Fotografia");
     const lens = dialog.querySelector(".lens");
     const zoom = dialog.querySelector("#zoom");
     const point = (e) => {
@@ -316,7 +318,8 @@ function lightbox(items, initial, personal = false) {
         }
       };
       $("#share").onclick = async () => {
-        const url = location.origin + "/galeria?photo=" + x.id;
+        const url =
+          location.origin + "/galeria?photo=" + encodeURIComponent(x.id);
         try {
           if (navigator.share) await navigator.share({ url });
           else {
@@ -354,7 +357,13 @@ function lightbox(items, initial, personal = false) {
   };
   dialog.onclose = () => {
     dialog.remove();
-    if (page === "galeria" && q.has("fav")) draw();
+    if (page === "galeria") {
+      if (q.has("fav")) draw();
+      else
+        document
+          .querySelectorAll(".grid .photo")
+          .forEach((el, k) => el.classList.toggle("marked", !!items[k]?.saved));
+    }
   };
   show(0);
   dialog.showModal();
@@ -368,7 +377,7 @@ function paint(target, items, personal = false) {
       )
       .join("") || "<p>Sem fotografias.</p>";
   target.onclick = (e) => {
-    const el = e.target.closest("button");
+    const el = e.target.closest("button.photo");
     if (el) lightbox(items, +el.dataset.index, personal);
   };
 }
@@ -378,7 +387,14 @@ const normal = (x) =>
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()
     .trim();
-let all = archive;
+let all = archive,
+  nextPage = null;
+function remember(x) {
+  try {
+    x.saved = sessionStorage["fav." + x.id] === "1";
+  } catch {}
+  return x;
+}
 function draw() {
   const list = all.filter(
     (x) =>
@@ -392,6 +408,12 @@ function draw() {
   $("#count").textContent =
     list.length === 1 ? "1 fotografia" : list.length + " fotografias";
   paint($(".grid"), list);
+  if (!list.length)
+    $(".grid").innerHTML =
+      `<div class="no-photos"><h3>${q.has("fav") ? "Sem favoritas" : "Sem fotografias"}</h3><p>${q.has("fav") ? "Abre uma fotografia e marca-a como favorita para a veres aqui durante esta sessão." : "Experimenta outro título ou remove os filtros."}</p><a class="link" href="/galeria">Ver toda a galeria →</a></div>`;
+  $("#more-photos").hidden = nextPage == null || !!q.get("album");
+  for (const el of document.querySelectorAll(".grid .photo"))
+    el.classList.toggle("marked", !!list[el.dataset.index].saved);
   const i = list.findIndex((x) => x.id === q.get("photo"));
   if (i >= 0) lightbox(list, i);
   else if (q.has("photo"))
@@ -400,7 +422,7 @@ function draw() {
   q.delete("photo");
 }
 async function gallery() {
-  root.innerHTML = `<form class="tools" style="max-width:none"><input name="q" aria-label="Pesquisar fotografias" placeholder="Nome, número ou título" value="${esc(q.get("q"))}"><select name="album" aria-label="Álbum">${opts(albums, "Todos os álbuns")}</select><span><input id="fav" type="checkbox" name="fav" ${q.has("fav") ? "checked" : ""}><label style="display:inline" for="fav"> Favoritas desta sessão</label></span><button class="primary">Pesquisar</button><a href="/galeria">Limpar</a></form><div class="head"><p id="count" role="status"></p><div class="layouts"><button aria-pressed="true" id="mosaic">Grelha</button><button aria-pressed="false" id="wide">Grande</button></div></div><div class="grid"></div>`;
+  root.innerHTML = `<form class="tools" style="max-width:none"><input name="q" aria-label="Pesquisar fotografias" type="search" maxlength="100" placeholder="Nome, número ou título" value="${esc(q.get("q"))}"><select name="album" aria-label="Álbum">${opts(albums, "Todos os álbuns")}</select><span><input id="fav" type="checkbox" name="fav" ${q.has("fav") ? "checked" : ""}><label style="display:inline" for="fav"> Favoritas desta sessão</label></span><button class="primary">Pesquisar</button><a href="/galeria">Limpar</a></form><div class="head"><p id="count" role="status"></p><div class="layouts"><button aria-pressed="true" id="mosaic">Grelha</button><button aria-pressed="false" id="wide">Grande</button></div></div><div class="grid"></div><button hidden id="more-photos">Carregar mais fotografias ↓</button><p role="status" id="load-status"></p>`;
   for (const key of ["mosaic", "wide"])
     $("#" + key).onclick = () => {
       $(".grid").classList.toggle("wide", key === "wide");
@@ -410,28 +432,88 @@ async function gallery() {
   $("select").value = q.get("album") || "";
   for (const el of [$("select"), $("#fav")])
     el.onchange = () => $(".tools").requestSubmit();
-  try {
-    const { images, portfolio: edited } = await api(
-      "public/gallery" +
-        (q.get("event") ? "?event=" + encodeURIComponent(q.get("event")) : ""),
-    );
-    if (edited)
-      for (const x of archive)
-        Object.assign(
-          x,
-          edited.find((y) => y.id === x.id),
-        );
-    all = [...images.filter((x) => /^[a-f0-9-]+$/i.test(x.id)), ...archive];
-  } catch {
-    root.insertAdjacentHTML(
-      "beforeend",
-      "<p>Não foi possível consultar os novos carregamentos. O portefólio continua disponível.</p>",
-    );
+  const form = $(".tools");
+  const params = new URLSearchParams();
+  if (q.get("event")) {
+    const event = document.createElement("input");
+    event.type = "hidden";
+    event.name = "event";
+    event.value = q.get("event");
+    form.append(event);
+    params.set("event", event.value);
+    form.elements.album.hidden = true;
   }
-  for (const x of all)
+  if (q.get("q")) params.set("q", q.get("q"));
+  const more = $("#more-photos"),
+    status = $("#load-status");
+  const read = (p) => api("public/gallery?" + p);
+  more.onclick = async () => {
+    more.disabled = true;
+    status.textContent = "A carregar…";
     try {
-      x.saved = sessionStorage["fav." + x.id] === "1";
-    } catch {}
+      const data = await read(
+        new URLSearchParams([...params, ["offset", String(nextPage)]]),
+      );
+      const added = data.images
+        .filter((x) => !all.some((y) => y.id === x.id))
+        .map(remember);
+      const first = all.findIndex((x) => x.album_id);
+      all.splice(first < 0 ? all.length : first, 0, ...added);
+      nextPage = data.next;
+      draw();
+      status.textContent = added.length + " fotografias adicionadas.";
+    } catch {
+      status.textContent =
+        "Não foi possível carregar mais fotografias. Tenta novamente.";
+    } finally {
+      more.disabled = false;
+    }
+  };
+  try {
+    const requested = q.get("photo");
+    const data = await read(params);
+    for (const x of archive)
+      Object.assign(
+        x,
+        data.portfolio?.find((y) => y.id === x.id),
+      );
+    const uploads = data.images;
+    if (q.has("fav")) {
+      let ids = [];
+      try {
+        ids = Object.keys(sessionStorage)
+          .filter(
+            (k) => /^fav\.[a-f0-9-]{36}$/i.test(k) && sessionStorage[k] === "1",
+          )
+          .map((k) => k.slice(4));
+      } catch {}
+      while (ids.length) {
+        const batch = await read(
+          new URLSearchParams([
+            ...params,
+            ["ids", ids.splice(0, 48).join(",")],
+          ]),
+        );
+        uploads.push(...batch.images);
+      }
+    } else {
+      nextPage = data.next;
+      if (
+        /^[a-f0-9-]{36}$/i.test(requested) &&
+        !uploads.some((x) => x.id === requested)
+      ) {
+        const direct = await read(
+          new URLSearchParams([...params, ["ids", requested]]),
+        );
+        uploads.unshift(...direct.images);
+      }
+    }
+    all = [...new Map([...uploads, ...archive].map((x) => [x.id, x])).values()];
+  } catch {
+    status.textContent =
+      "Não foi possível consultar os novos carregamentos. O portefólio continua disponível.";
+  }
+  all.forEach(remember);
   draw();
 }
 function empty(label, description, url, cta) {
@@ -447,7 +529,9 @@ function agenda(events) {
 }
 async function home() {
   carousel();
-  const { events, live, gallery, cover } = await api("public/home");
+  const { events, live, gallery, cover } = await api("public/home").catch(
+    () => ({ events: [], live: {}, gallery: [] }),
+  );
   if (cover) carousel(cover);
   $("#agenda").innerHTML =
     (live.live
@@ -564,8 +648,9 @@ async function start() {
   if (location.hostname.endsWith(".workers.dev"))
     $('footer a[href="/admin/"]').href = "https://telmopartilhas.pt/admin/";
   if (location.hostname.endsWith(".workers.dev"))
-    document.querySelector('header a[href="/portal"]').href =
-      "https://telmopartilhas.pt/portal";
+    document
+      .querySelectorAll('a[href="/portal"]')
+      .forEach((a) => (a.href = "https://telmopartilhas.pt/portal"));
   if (page === "index") return home();
   if (page === "galeria") return gallery();
   if (page === "calendario") {
@@ -602,44 +687,127 @@ async function start() {
     document.getElementById(location.hash.slice(1))?.focus();
   if (page === "classificacoes") return timing();
   if (page === "pilotos") {
-    const { drivers } = await api("public/drivers");
-    if (!drivers.length) {
-      root.innerHTML = empty(
-        "Área de piloto",
-        "Ainda não há perfis públicos. Para pedir acesso à tua área de piloto, contacta o Telmo.",
-        "/servicos#contacto",
-        "Pedir acesso",
+    const { drivers } = await api("public/drivers").catch(() => ({
+      drivers: null,
+    }));
+    const entrants = seasonDrivers();
+    root.innerHTML = `<div class="head"><h2>Pilotos <em>em pista</em></h2><a class="link" href="/portal">Área de piloto →</a></div>
+    ${drivers === null ? '<p role="status">Não foi possível consultar os perfis registados.</p>' : ""}
+    <div class="tools"><input type="search" maxlength="90" id="driver-query" aria-label="Filtrar pilotos" placeholder="Nome, equipa ou dorsal">
+    <select aria-label="Lista de pilotos" id="driver-source">${drivers?.length ? '<option value="registados">Pilotos registados</option>' : ""}<option value="2026">Finais de 2026</option></select>
+    <select aria-label="Categoria" id="driver-class"></select><button id="driver-clear">Limpar</button></div>
+    <div class="race-info"><span id="driver-count" role="status"></span><a href="/servicos#contacto">Pedir acesso →</a></div><div id="list"></div>`;
+    const search = $("#driver-query"),
+      source = $("#driver-source"),
+      category = $("#driver-class");
+    if (q.get("epoca") === "2026") source.value = "2026";
+    search.value = q.get("q") || "";
+    const choices = () =>
+      source.value === "2026"
+        ? entrants
+        : drivers.map((d) => ({
+            ...d,
+            classes: new Set([d.category].filter(Boolean)),
+          }));
+    const updateClasses = () => {
+      category.innerHTML = opts(
+        [...new Set(choices().flatMap((d) => [...d.classes]))].sort(),
+        "Todas as categorias",
       );
-      return;
-    }
-    root.innerHTML =
-      '<div class="tools"><input type="search" aria-label="Filtrar pilotos" placeholder="Nome, equipa ou número"></div><div id="list"></div>';
-    const render = () =>
-      ($("#list").innerHTML = cards(
-        drivers.filter((x) =>
-          normal([x.name, x.car_number, x.team, x.category].join(" ")).includes(
-            normal($("#content input").value),
-          ),
-        ),
+    };
+    updateClasses();
+    category.value = q.get("categoria") || "";
+    if (!category.value) category.value = "";
+    function render() {
+      const term = normal(search.value).replace(/^#/, "");
+      const rows = choices().filter(
         (x) =>
-          `<article class="panel"><div class="label">#${esc(x.car_number)} / ${esc(x.category)}</div><h3>${esc(x.name)}</h3>${esc(x.team)}</article>`,
-        drivers.length
-          ? "Sem correspondências."
-          : "Ainda não há pilotos publicados.",
-      ));
-    $("#content input").value = q.get("q") || "";
-    $("#content input").oninput = render;
+          (!category.value || x.classes.has(category.value)) &&
+          (/^\d+$/.test(term)
+            ? String(x.car_number || "")
+                .replace(/^0+(?=\d)/, "")
+                .startsWith(term.replace(/^0+(?=\d)/, ""))
+            : normal([x.name, x.team, ...x.classes].join(" ")).includes(term)),
+      );
+      $("#driver-count").textContent =
+        rows.length +
+        (rows.length === 1 ? " piloto" : " pilotos") +
+        (source.value === "2026" ? " · Arquivo de 2026" : "");
+      $("#list").innerHTML = cards(
+        rows,
+        (
+          x,
+        ) => `<article class="panel competitor"><div class="entry-no"><b>${x.car_number ? "#" + esc(x.car_number) : "—"}</b><span>${esc([...x.classes].join(" · ") || "Piloto")}</span></div><h3>${esc(x.name)}</h3>
+    ${x.starts ? `<a href="/classificacoes?piloto=${encodeURIComponent(x.name)}">Ver resultados · ${x.starts} ${x.starts === 1 ? "final" : "finais"} →</a>` : `<small>${esc(x.team || "")}</small>`}</article>`,
+        "Sem pilotos para estes filtros.",
+      );
+      const params = new URLSearchParams();
+      if (search.value) params.set("q", search.value);
+      if (category.value) params.set("categoria", category.value);
+      if (source.value === "2026") params.set("epoca", "2026");
+      history.replaceState(
+        null,
+        "",
+        location.pathname + (params.size ? "?" + params : ""),
+      );
+    }
+    source.onchange = () => {
+      updateClasses();
+      render();
+    };
+    search.oninput = category.onchange = render;
+    $("#driver-clear").onclick = () => {
+      category.value = search.value = "";
+      render();
+      search.focus();
+    };
     render();
   }
-  if (page === "servicos" && /^(rx\d|[a-f0-9-]{36})$/i.test(q.get("foto"))) {
-    const id = q.get("foto"),
-      url = location.origin + "/galeria?photo=" + id;
+  if (page === "servicos") {
+    const id = q.get("foto");
+    const templates = new Map([
+      [
+        "piloto",
+        [
+          "Pedir fotografias",
+          "Olá, Telmo! Tens fotografias do carro nº [número], da categoria [categoria], na prova [prova]?",
+        ],
+      ],
+      [
+        "equipa",
+        [
+          "Pedir reportagem",
+          "Olá, Telmo! Gostaríamos de uma reportagem para a equipa [equipa] na prova [prova], em [data]. Os pilotos e números são [lista]. Podes indicar a disponibilidade e o preço?",
+        ],
+      ],
+      [
+        "licenca",
+        [
+          "Pedir autorização",
+          "Olá, Telmo! Gostava de usar a fotografia [ligação] em [publicação]. Quais são as condições e os créditos que devo incluir?",
+        ],
+      ],
+    ]);
+    const entry = /^(rx\d|[a-f0-9-]{36})$/i.test(id)
+      ? [
+          "Pedir fotografia",
+          "Olá, Telmo! Gostava de saber o preço e as condições de utilização desta fotografia. " +
+            location.origin +
+            "/galeria?photo=" +
+            id,
+        ]
+      : templates.get(q.get("tipo"));
+    if (!entry) return;
     $("#pedido").innerHTML =
-      `<div class="panel"><h3>Pedir fotografia</h3><p>Copia esta mensagem e envia-a através de uma das redes abaixo.</p><label>Mensagem<textarea readonly>Olá, Telmo! Gostava de saber o preço e as condições de utilização desta fotografia. ${esc(url)}</textarea></label><button id="copy">Copiar mensagem</button> <output></output></div>`;
+      `<div class="panel"><h3>${esc(entry[0])}</h3><p>Personaliza o texto, copia-o e envia-o pelo Instagram ou Facebook.</p><label>Mensagem<textarea rows="4" maxlength="1500">${esc(entry[1])}</textarea></label><button class="primary" id="copy">Copiar mensagem</button> <output></output></div>`;
+    $("textarea").oninput = () => {
+      $("output").textContent = "";
+    };
     $("#copy").onclick = async () => {
       try {
         await navigator.clipboard.writeText($("textarea").value);
-        $("output").textContent = "Mensagem copiada.";
+        $("output").textContent =
+          "Mensagem copiada. Escolhe uma rede abaixo para a enviar.";
       } catch {
         $("textarea").select();
         $("output").textContent = "Seleciona Copiar no teu dispositivo.";
@@ -675,9 +843,17 @@ function suggest() {
       .join("") || "<p>Sem correspondências.</p>";
 }
 term.oninput = suggest;
+finder.querySelector("form").onsubmit = (e) => {
+  const first = $("#matches a");
+  if (term.value.trim() && first) {
+    e.preventDefault();
+    first.click();
+  }
+};
 $("#dismiss").onclick = () => finder.close();
 let indexed = false;
 $("#find").onclick = async () => {
+  if ($("nav").classList.contains("open")) $("#menu").click();
   finder.showModal();
   suggest();
   term.focus();
@@ -686,6 +862,13 @@ $("#find").onclick = async () => {
   await Promise.allSettled(
     ["drivers", "events", "gallery"].map(async (k) => {
       const data = await api("public/" + k);
+      if (k === "gallery")
+        for (const item of data.portfolio || []) {
+          const ref = sources.find(
+            (row) => row[1] === "/galeria?photo=" + item.id,
+          );
+          if (ref) ref[0] = item.title;
+        }
       for (const x of data[k === "gallery" ? "images" : k]) {
         const url =
           k === "drivers"

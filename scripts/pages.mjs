@@ -93,7 +93,7 @@ const copy = {
           `<article class="spread block"><img src="/assets/rx/${n}.webp" alt="${title}" loading="lazy"><div><div class="tag">Rallycross</div><h2>${title}</h2><p>${body}</p><a class="link" href="/galeria?album=${id}">Abrir álbum →</a></div></article>`,
       )
       .join("") + contact,
-  servicos: `<div class="cards">${[
+  servicos: `<div class="cards offers">${[
     [
       "Pilotos",
       "Queres fotografias do teu carro em pista? Indica a prova, a categoria e o teu número.",
@@ -111,8 +111,8 @@ const copy = {
     ],
   ]
     .map(
-      ([t, d, n]) =>
-        `<article class="panel"><img src="/assets/rx/${n}-s.webp" alt=""><h3>${t}</h3><p>${d}</p></article>`,
+      ([t, d, n], i) =>
+        `<article class="panel"><img src="/assets/rx/${n}-s.webp" alt=""><h3>${t}</h3><p>${d}</p><a class="link" href="/servicos?tipo=${["piloto", "equipa", "licenca"][i]}#pedido">${["Pedir fotografias", "Pedir reportagem", "Pedir autorização"][i]} →</a></article>`,
     )
     .join("")}</div><div id="pedido"></div>${contact}`,
   privacidade:
@@ -155,7 +155,7 @@ for (const [key, name] of Object.entries(pages)) {
 <link rel="canonical" href="${url}"><meta property="og:url" content="${url}"><meta property="og:locale" content="pt_PT"><meta property="og:title" content="${title}"><meta property="og:image" content="https://telmopartilhas.pt/assets/rx/8.webp">
 <meta property="og:type" content="website"><meta name="theme-color" content="#0a0c0e">
 <link rel="icon" href="/assets/icon.png"><link rel="preload" href="/assets/display.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/css/rx.css?v=pista32">
+<link rel="stylesheet" href="/css/rx.css?v=review33">
 ${key === "index" ? '<link rel="preload" as="image" href="/assets/rx/8.webp">' : ""}
 ${["404", "portal"].includes(key) ? '<meta name="robots" content="noindex">' : ""}
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"Telmo Partilhas","url":"https://telmopartilhas.pt/"}</script>
@@ -187,6 +187,6 @@ ${["404", "portal"].includes(key) ? '<meta name="robots" content="noindex">' : "
     }
 <div id="content" class="wrap">${copy[key] || '<p role="status">A carregar…</p>'}</div></main>
 ${footer}
-<script type="module" src="/js/site.js?v=pista32"></script>${key === "portal" ? '<script defer src="/js/portal.js?v=portal32"></script>' : ""}</body></html>`,
+<script type="module" src="/js/site.js?v=review33"></script>${key === "portal" ? '<script defer src="/js/portal.js?v=review33"></script>' : ""}</body></html>`,
   );
 }

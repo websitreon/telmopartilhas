@@ -165,3 +165,12 @@ O piloto entra em /portal e usa Descarregar em As minhas fotografias ou na image
 - POST /api/admin/delivery recebe JSON com id e driver_id (string vazia para retirar), com sessão administrativa e origem do site.
 - GET /api/driver/photos?offset=0 devolve images e next (null no fim) para o piloto autenticado.
 - GET /api/driver/download/{id} entrega o ficheiro associado à conta. Sem sessão devolve 401 e sem associação devolve 404.
+
+### Arquivo, pesquisa e pedidos
+
+- A página Pilotos distingue as contas publicadas das participações nas finais de 2026. A lista histórica agrupa por nome e dorsal e não cria contas. O URL conserva a época, categoria e pesquisa.
+- GET /api/public/gallery devolve até 48 carregamentos públicos, a propriedade next (offset numérico ou null) e o portefólio no primeiro pedido. Os parâmetros opcionais são q (título, legenda ou prova), event, ids (até 48 identificadores de carregamentos separados por vírgula) e offset. O portefólio é filtrado no navegador. Os favoritos duram a sessão do separador.
+- GET /api/admin/media usa a mesma paginação e inclui também os ficheiros privados para a administração. Com o botão Carregar mais, a pesquisa na lista e as opções da capa passam a incluir as páginas já carregadas.
+- Serviços permite editar e copiar mensagens. A pessoa envia a mensagem diretamente pelo Instagram ou Facebook. A plataforma não envia nem guarda estas mensagens.
+
+Para testar a consulta e a paginação com 124 registos isolados em SQLite, executar `node tests/media-page.mjs` em Node 24. Os testes de navegador usam Chromium e Playwright. Executar os testes de administração exclusivamente com dados descartáveis em loopback, pois criam contas, provas e ficheiros.

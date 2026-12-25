@@ -115,6 +115,40 @@ with sync_playwright() as pw:
  for link in saved:assert a.evaluate('async path => (await fetch(path)).status',link)==404
  print('Downloads e isolamento OK')
  assert not errors,errors
+ # Só na base local de teste. Exercitar 2 páginas com ficheiros reais do portefólio.
+ a.goto(u+'admin/')
+ a.wait_for_selector('#choices select',state='attached')
+ go('fotografias')
+ a.set_input_files('#files','public/assets/rx/2-s.webp')
+ a.evaluate("""async () => {
+  const file=document.querySelector('#files').files[0];
+  for(let n=0;n<50;n++){
+   const data=new FormData();
+   data.append('file',file);data.append('is_public','1');
+   data.append('title', n===0?'Mação · Série antiga':'Imagem '+n);
+   const res=await fetch('/admin/painel/api/admin/media',{method:'POST',body:data});
+   if(!res.ok)throw Error('Falha no lote de teste '+n);
+  }
+ }""")
+ a.click('#refresh')
+ expect(a.locator('#more-media')).to_be_visible()
+ a.click('#more-media')
+ expect(a.locator('#media-list img')).to_have_count(62)
+ a.goto(u+'galeria')
+ expect(a.locator('.photo')).to_have_count(58)
+ a.click('#more-photos')
+ expect(a.locator('.photo')).to_have_count(60)
+ a.fill('.tools [name=q]','macao')
+ a.click('.tools button')
+ expect(a.locator('.photo')).to_have_count(1)
+ link=a.locator('.photo img').get_attribute('src').split('/')[-1]
+ a.goto(u+'galeria?photo='+link)
+ expect(a.locator('dialog[open]')).to_contain_text('Mação')
+ a.click('#save')
+ a.click('#close')
+ a.check('#fav')
+ expect(a.locator('.photo.marked')).to_have_count(1)
+ print('Paginação D1, R2, pesquisa e partilha OK')
  a.goto(u)
  expect(a.locator('footer .legal .exit-preview')).to_have_count(1)
  for width in [1440,1152,1001,851,768,621,510,390,320]:

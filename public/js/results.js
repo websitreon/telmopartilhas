@@ -154,3 +154,22 @@ export function results(root, normal, esc) {
   };
   render(false);
 }
+
+// Agrupar por nome e dorsal mantém estes resultados separados das contas.
+export function seasonDrivers() {
+  const byEntry = new Map();
+  for (const event of events)
+    for (const final of event.finals) {
+      for (const [car_number, name] of final.rows) {
+        const key = name + "|" + car_number;
+        if (!byEntry.has(key))
+          byEntry.set(key, { name, car_number, classes: new Set(), starts: 0 });
+        const entry = byEntry.get(key);
+        entry.starts++;
+        entry.classes.add(divisionName(event, final));
+      }
+    }
+  return [...byEntry.values()].sort((a, b) =>
+    a.name.localeCompare(b.name, "pt"),
+  );
+}

@@ -11,17 +11,36 @@ with sync_playwright() as p:
   for path in ['', 'reportagens','servicos','privacidade','cookies','termos','calendario','pilotos','classificacoes','portal','galeria']:
    r=a.goto('http://127.0.0.1:8787/'+path)
    assert r.ok,path
+   if path=='servicos' and width==390:
+    for label in ['Pedir fotografias','Pedir reportagem','Pedir autorização']:
+     a.get_by_role('link',name=label).click()
+     expect(a.locator('#pedido h3')).to_have_text(label)
+     expect(a.locator('#pedido textarea')).to_be_editable()
+     a.click('#copy')
+     expect(a.locator('output')).not_to_be_empty()
    if path=='classificacoes':
     expect(a.locator('#timing tbody tr')).to_have_count(2)
     a.select_option('#timingSession',index=1)
     expect(a.locator('#timing tbody tr').first).to_contain_text('0:40.050')
-   if path=='pilotos':expect(a.locator('#list .panel')).to_have_count(2)
+   if path=='pilotos':
+    expect(a.locator('#list .panel')).to_have_count(2)
+    a.select_option('#driver-source','2026')
+    a.fill('#driver-query','fabio machado')
+    expect(a.locator('#list h3').first).to_contain_text('Fábio Machado')
+    a.fill('#driver-query','#028')
+    expect(a.locator('#list')).to_contain_text('Fábio Machado')
+    a.click('#driver-clear')
+    expect(a.locator('#driver-query')).to_have_value('')
    if path=='calendario':
     expect(a.locator('.rx-rounds article')).to_have_count(6)
     expect(a.locator('.season-list article')).to_have_count(8)
     a.locator('.rx-rounds a').first.click()
     expect(a.locator('#pista-lousada:target')).to_be_visible()
-   if path=='portal':expect(a.locator('#driver-login')).to_be_visible()
+   if path=='portal':
+    expect(a.locator('#driver-login')).to_be_visible()
+    a.check('#reveal')
+    expect(a.locator('#driver-login [name=password]')).to_have_attribute('type','text')
+    a.uncheck('#reveal')
    if path=='galeria':expect(a.locator('.photo')).to_have_count(10)
    if path=='':
     expect(a.locator('.tile')).to_have_count(3)
@@ -69,6 +88,14 @@ with sync_playwright() as p:
     expect(result.locator('li').first).to_contain_text('Sérgio Dias')
     assert 'categoria=SuperCars' in result.locator('.final-link').get_attribute('href')
    assert a.evaluate("document.documentElement.scrollWidth<=innerWidth"),(width,path)
+  if width==390:
+   a.goto('http://127.0.0.1:8787/galeria?event=e')
+   a.fill('.tools [name=q]','terra')
+   a.click('.tools button')
+   assert 'event=e' in a.url
+   expect(a.locator('.no-photos')).to_be_visible()
+   a.click('.no-photos a')
+   expect(a.locator('.photo')).to_have_count(10)
   a.locator('.photo').first.click()
   a.click('#forward')
   a.wait_for_function('document.querySelector("dialog img").naturalWidth>0')

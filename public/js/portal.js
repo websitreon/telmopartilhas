@@ -189,6 +189,11 @@
   document
     .querySelectorAll("[data-year]")
     .forEach((x) => (x.textContent = new Date().getFullYear()));
+  $("#reveal").onchange = () => {
+    $("#driver-login [name=password]").type = $("#reveal").checked
+      ? "text"
+      : "password";
+  };
   $("#driver-login").hidden = false;
   showDashboard().catch(() => {});
 })();

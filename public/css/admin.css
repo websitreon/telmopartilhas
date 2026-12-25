@@ -490,3 +490,35 @@ button:disabled {
 [hidden] {
   display: none !important;
 }
+#more-media {
+  margin-top: 18px;
+}
+#more-status {
+  font-size: 13px;
+  color: #b9c9ce;
+}
+#media-list .list-row {
+  gap: 12px;
+  padding: 16px 5px;
+}
+#media-list img {
+  width: 84px;
+  border-radius: 7px;
+}
+#media-list .list-row:hover {
+  background: #1b282b;
+}
+#media-list .list-row button {
+  min-height: 36px;
+}
+#media-list .list-row small {
+  overflow-wrap: anywhere;
+  line-height: 1.55;
+}
+#delivery:not([hidden]),
+#photo-edit:not([hidden]) {
+  border-left: 3px solid var(--a);
+  padding: 16px;
+  margin-top: 18px;
+  background: #0c1416;
+}

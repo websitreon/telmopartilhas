@@ -42,23 +42,47 @@
     }
   };
   let cache = { drivers: [], events: [], sessions: [], media: [] };
+  const moreMedia = $("#more-media");
+  function renderMedia() {
+    moreMedia.hidden = cache.next == null;
+    $("#more-status").textContent =
+      cache.next == null
+        ? ""
+        : cache.media.length + " fotografias carregadas. Há mais no arquivo.";
+    $("#media-list").innerHTML =
+      cache.media
+        .map(
+          (m) =>
+            `<div class="list-row"><img loading="lazy" src="${esc(base + m.url)}" alt=""><span><b>${esc(m.title || m.filename)}</b><small>${esc(m.album || m.event_name || "Sem prova")} · ${m.is_public ? "PÚBLICA" : "PRIVADA"}${m.driver_id ? " · " + esc(cache.drivers.find((d) => d.id === m.driver_id)?.name || "Piloto") : ""}</small></span><a href="${esc(base + m.url)}" target="_blank" rel="noopener">Abrir ↗</a><button data-deliver="${esc(m.id)}">${m.driver_id ? "Alterar piloto" : "Atribuir"}</button>${m.builtin ? `<button data-edit="${esc(m.id)}">Editar</button>` : ""}</div>`,
+        )
+        .join("") || '<p class="list-empty">Ainda sem fotografias.</p>';
+  }
+  moreMedia.onclick = async () => {
+    const current = cache;
+    moreMedia.disabled = true;
+    try {
+      const page = await api("/api/admin/media?offset=" + current.next);
+      if (cache !== current) return;
+      cache.media.push(...page.media);
+      cache.next = page.next;
+      renderMedia();
+      await setupCover();
+    } catch {
+      $("#more-status").textContent =
+        "Não foi possível carregar mais fotografias. Tenta novamente.";
+    } finally {
+      moreMedia.disabled = false;
+    }
+  };
   async function refresh() {
     try {
-      const health = await api("/api/health");
+      const health = await api("/api/health").catch(() => ({ ok: false }));
       $("#system-health").textContent =
         health.database && health.media_storage
-          ? "● D1 + R2 ONLINE"
-          : "! Verificar bindings D1/R2";
+          ? "D1 disponível · R2 configurado"
+          : "Verificar ligação a D1 e R2";
       $("#system-health").classList.toggle("bad", !health.ok);
       const over = await api("/api/admin/overview");
-      $("#metrics").innerHTML = [
-        ["PILOTOS", over.metrics.drivers],
-        ["PROVAS", over.metrics.events],
-        ["SESSÕES LIVE", over.metrics.live_sessions],
-        ["VOLTAS REGISTADAS", over.metrics.laps],
-      ]
-        .map((x) => `<article><small>${x[0]}</small><b>${x[1]}</b></article>`)
-        .join("");
       const [drivers, events, sessions, media, archive] = await Promise.all([
         api("/api/admin/drivers"),
         api("/api/admin/events"),
@@ -71,6 +95,7 @@
         events: events.events,
         sessions: sessions.sessions,
         media: media.media,
+        next: media.next,
         finals: archive.finals,
       };
       renderLists();
@@ -114,13 +139,7 @@
         )
         .join("") ||
       '<p class="list-empty">Ainda não criaste sessões para cronometrar.</p>';
-    $("#media-list").innerHTML =
-      cache.media
-        .map(
-          (m) =>
-            `<div class="list-row"><img loading="lazy" src="${esc(base + m.url)}" alt=""><span><b>${esc(m.title || m.filename)}</b><small>${esc(m.album || m.event_name || "Sem prova")} · ${m.is_public ? "PÚBLICA" : "PRIVADA"}${m.driver_id ? " · " + esc(cache.drivers.find((d) => d.id === m.driver_id)?.name || "Piloto") : ""}</small></span><a href="${esc(base + m.url)}" target="_blank" rel="noopener">Abrir ↗</a><button data-deliver="${esc(m.id)}">${m.driver_id ? "Alterar piloto" : "Atribuir"}</button>${m.builtin ? `<button data-edit="${esc(m.id)}">Editar</button>` : ""}</div>`,
-        )
-        .join("") || '<p class="list-empty">Ainda sem fotografias.</p>';
+    renderMedia();
     document.querySelectorAll("[data-session-action]").forEach((button) =>
       button.addEventListener("click", async () => {
         button.disabled = true;
