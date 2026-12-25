@@ -1,6 +1,6 @@
 /* A fotografia e o recorte usam o mesmo plano para preservar o alinhamento. */
 .hero {
-  height: max(280px, calc(100svh - 81px - var(--install-height, 0px)));
+  height: max(280px, calc(100svh - 81px));
   container-type: size;
 }
 .camera,
@@ -164,12 +164,12 @@
 }
 @media (max-width: 1180px) {
   .hero {
-    height: max(280px, calc(100svh - 73px - var(--install-height, 0px)));
+    height: max(280px, calc(100svh - 73px));
   }
 }
 @media (max-width: 620px) {
   .hero {
-    height: max(400px, calc(100svh - 67px - var(--install-height, 0px)));
+    height: max(400px, calc(100svh - 67px));
   }
   .headline h1 {
     font-size: 18cqw;
@@ -288,39 +288,40 @@ dialog .actions button[hidden] {
 #enter-grid svg {
   transition: transform 0.2s;
 }
-@container (width < 700px) {
+.hero .intro .actions .install-app {
+  color: #52f2dd;
+  background: #0a2728e8;
+  border-color: #29d9c8;
+}
+.hero .intro .actions .install-app:hover {
+  background: #145154;
+  color: white;
+}
+@container (width < 890px) {
   .hero .intro .actions {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    max-width: 355px;
+    max-width: 430px;
     margin: auto;
-    gap: 6px;
-  }
-  .hero .intro .actions #enter-grid {
-    grid-column: span 2;
-    min-height: 42px;
-  }
-  .hero .intro .actions .outline {
-    font-size: 12px;
-    padding: 6px 2px;
-    gap: 6px;
-    min-height: 36px;
-  }
-}
-@container (height < 570px) and (width < 700px) {
-  .hero .intro .actions {
-    display: flex;
-    flex-wrap: nowrap;
-    gap: 5px;
+    gap: 8px;
   }
   .hero .intro .actions :is(#enter-grid, .outline) {
-    font-size: 11px;
-    padding: 7px;
-    min-height: 35px;
+    font-size: clamp(12px, 3.2cqw, 14px);
+    padding: 8px 2px;
+    gap: 6px;
+    min-height: 44px;
+    width: 100%;
   }
-  .hero .intro svg {
-    display: none;
+  @media (display-mode:standalone), (display-mode:minimal-ui) {
+    .hero .intro .actions #enter-grid {grid-column:span 2}
   }
+}
+@container (width < 370px) {
+  .hero .intro .actions svg {display:none}
+}
+@container (height < 470px) and (width < 890px) {
+  .hero .intro .actions {gap:5px}
+  .hero .intro .actions :is(#enter-grid, .outline) {min-height:36px;font-size:12px}
 }
 dialog.track-run[open] {
   display: block;

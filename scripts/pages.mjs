@@ -1,4 +1,3 @@
-import { installBanner, installStyle } from "../src/install.js";
 import { portfolio } from "../public/js/photos.js";
 import { readFileSync, writeFileSync } from "node:fs";
 const pages = {
@@ -157,13 +156,12 @@ for (const [key, name] of Object.entries(pages)) {
 <meta property="og:type" content="website"><meta name="theme-color" content="#0a0c0e">
 <link rel="icon" href="/assets/icon.png"><link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/assets/app-192.png"><script defer src="/js/app.js"></script><link rel="preload" href="/assets/display.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/css/rx.css?v=capa40">
-${key === "index" ? '<link rel="preload" as="image" href="/assets/rx/lousada-1912.webp?v=41"><link rel="stylesheet" href="/css/pista.css?v=48">' : ""}
+${key === "index" ? '<link rel="preload" as="image" href="/assets/rx/lousada-1912.webp?v=41"><link rel="stylesheet" href="/css/pista.css?v=49">' : ""}
 ${["404", "portal"].includes(key) ? '<meta name="robots" content="noindex">' : ""}
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"Telmo Partilhas","url":"https://telmopartilhas.pt/"}</script>
-<style>${installStyle}</style>
+<style>@media(display-mode:standalone),(display-mode:minimal-ui){.pit-links a[href="/app"],.hero .intro .actions .install-app{display:none}}</style>
 </head><body id="inicio" data-page="${key}">
 <a class="skip" href="#main">Saltar para o conteúdo</a>
-${installBanner}
 <header><div class="wrap bar">
 <a class="brand" href="/"><img alt="" src="/assets/mark.png"><strong>Telmo<span>Partilhas</span></strong></a>
 <nav>${Object.entries(pages)
@@ -188,7 +186,7 @@ ${installBanner}
 <button type="button" class="view-photo" aria-label="Abrir fotografia em destaque"></button>
 <div class="wrap heroInner"><div class="intro">
 <p>Da partida à bandeira de xadrez, pela objetiva de Telmo Partilhas.</p>
-<div class="actions"><a class="button primary" id="enter-grid" href="#content">Entrar na pista<svg aria-hidden="true" width="23" height="20" viewBox="0 0 23 20" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M2 4l5 6-5 6" opacity=".35"/><path d="M9 4l5 6-5 6" opacity=".65"/><path d="M16 4l5 6-5 6"/></svg></a><a class="button outline" href="/galeria"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 7h5l2-3h6l2 3h5v13H2Z"/><circle cx="12" cy="13" r="4"/></svg>Explorar galeria</a><a class="button outline" href="/classificacoes#direto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18"><circle cx="12" cy="14" r="8"/><path d="M9 2h6m-3 0v4m0 8 4-4m2-2 2-2"/></svg>Tempos em pista</a></div></div>
+<div class="actions"><a class="button primary" id="enter-grid" href="#content">Entrar na pista<svg aria-hidden="true" width="23" height="20" viewBox="0 0 23 20" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M2 4l5 6-5 6" opacity=".35"/><path d="M9 4l5 6-5 6" opacity=".65"/><path d="M16 4l5 6-5 6"/></svg></a><a class="button outline" href="/galeria"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 7h5l2-3h6l2 3h5v13H2Z"/><circle cx="12" cy="13" r="4"/></svg>Explorar galeria</a><a class="button outline" href="/classificacoes#direto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18"><circle cx="12" cy="14" r="8"/><path d="M9 2h6m-3 0v4m0 8 4-4m2-2 2-2"/></svg>Tempos em pista</a><a href="/app" class="button outline install-app"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>Instalar aplicação</a></div></div>
 </div></section>`
         : `<div class="top" style="--art:url(/assets/rx/${{ galeria: 7, servicos: 3, pilotos: 6, reportagens: 9, calendario: 4, classificacoes: 8, portal: 5 }[key] ?? 2}.webp)"><div class="wrap"><div class="tag"><a href="/">Início</a> / Telmo Partilhas</div><h1>${name}</h1></div></div>`
     }
