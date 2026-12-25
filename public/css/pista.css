@@ -95,7 +95,7 @@
 }
 .hero[data-shot="rx4"] .grid-cars {
   display: block;
-  background: url(/assets/rx/lousada-1912.webp) center/cover;
+  background: url(/assets/rx/lousada-1912.webp?v=41) center/cover;
   clip-path: polygon(
     0 76%,
     17% 76%,

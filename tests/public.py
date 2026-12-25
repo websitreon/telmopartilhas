@@ -57,7 +57,7 @@ with sync_playwright() as p:
    if path=='':
     expect(a.locator('.tile')).to_have_count(3)
     expect(a.locator('.scene')).to_be_visible()
-    expect(a.locator('#cover')).to_have_attribute('src','/assets/rx/lousada-1912.webp')
+    expect(a.locator('#cover')).to_have_attribute('src','/assets/rx/lousada-1912.webp?v=41')
     expect(a.locator('dialog[open],#enter-track')).to_have_count(0)
     expect(a.locator('.grid-cars')).to_be_visible()
     a.locator('#cover').evaluate("e => e.decode()")

@@ -48,7 +48,8 @@ const ms = (n) =>
 const img = (id, small = false) =>
   !small && id === "rx0"
     ? "/assets/rx/0.jpg"
-    : !small && (id === "rx4" || id === "rx8")
+    : !small && id === "rx4" ? "/assets/rx/lousada-1912.webp?v=41"
+    : !small && id === "rx8"
       ? "/assets/rx/" + id[2] + ".webp?v=39"
       : /^rx[0-9]$/.test(id)
         ? "/assets/rx/" + id[2] + (small ? "-s" : "") + ".webp"
