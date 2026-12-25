@@ -1,3 +1,4 @@
+import { installBanner, installStyle } from "../src/install.js";
 import { portfolio } from "../public/js/photos.js";
 import { readFileSync, writeFileSync } from "node:fs";
 const pages = {
@@ -156,11 +157,13 @@ for (const [key, name] of Object.entries(pages)) {
 <meta property="og:type" content="website"><meta name="theme-color" content="#0a0c0e">
 <link rel="icon" href="/assets/icon.png"><link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/assets/app-192.png"><script defer src="/js/app.js"></script><link rel="preload" href="/assets/display.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/css/rx.css?v=capa40">
-${key === "index" ? '<link rel="preload" as="image" href="/assets/rx/lousada-1912.webp?v=41"><link rel="stylesheet" href="/css/pista.css?v=46">' : ""}
+${key === "index" ? '<link rel="preload" as="image" href="/assets/rx/lousada-1912.webp?v=41"><link rel="stylesheet" href="/css/pista.css?v=48">' : ""}
 ${["404", "portal"].includes(key) ? '<meta name="robots" content="noindex">' : ""}
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"Telmo Partilhas","url":"https://telmopartilhas.pt/"}</script>
+<style>${installStyle}</style>
 </head><body id="inicio" data-page="${key}">
 <a class="skip" href="#main">Saltar para o conteúdo</a>
+${installBanner}
 <header><div class="wrap bar">
 <a class="brand" href="/"><img alt="" src="/assets/mark.png"><strong>Telmo<span>Partilhas</span></strong></a>
 <nav>${Object.entries(pages)

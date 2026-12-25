@@ -12,7 +12,11 @@ with sync_playwright() as p:
         page.on('pageerror',lambda e: errors.append(str(e)))
         page.on('console',lambda msg:print(msg.text[:170]) if msg.type=='error' else None)
         assert page.goto(root+'/').status==503
-        page.locator('a[href="/app"]').click()
+        banner=page.locator('.tp-install')
+        expect(banner).to_be_in_viewport()
+        assert banner.bounding_box()['y']==0
+        if os.getenv('SNAPS'): page.screenshot(path=os.getenv('SNAPS')+'home'+str(width)+'.png')
+        banner.click()
         expect(page.locator('#'+platform)).to_have_attribute('open','')
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
         page.wait_for_function('navigator.serviceWorker.getRegistration().then(r=>Boolean(r?.active))')

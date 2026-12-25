@@ -55,6 +55,12 @@ with sync_playwright() as p:
     a.uncheck('#reveal')
    if path=='galeria':expect(a.locator('.photo')).to_have_count(10)
    if path=='':
+    banner=a.locator('.tp-install')
+    expect(banner).to_have_attribute('href','/app')
+    expect(banner).to_be_in_viewport()
+    assert banner.bounding_box()['y']==0
+    assert banner.locator('strong').evaluate('el=>getComputedStyle(el).color')=='rgb(6, 26, 26)'
+    assert a.locator('header').bounding_box()['y']>=banner.bounding_box()['height']
     expect(a.locator('.tile')).to_have_count(3)
     expect(a.locator('.scene')).to_be_visible()
     expect(a.locator('#cover')).to_have_attribute('src','/assets/rx/lousada-1912.webp?v=41')
