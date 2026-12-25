@@ -46,7 +46,7 @@ const contact = `<section id="contacto" aria-labelledby="contact-title">
 const footer = `<footer><div class="wrap">
 <div class="pit-links">
 <div class="signature"><a class="brand" href="/"><img loading="lazy" alt="" src="/assets/mark.png"><strong>Telmo<span>Partilhas</span></strong></a><p>Fotografia de automobilismo · Portugal</p></div>
-<div><h2>Explorar</h2><a href="/galeria">Galeria</a><a href="/reportagens">Reportagens</a><a href="/servicos">Serviços</a></div>
+<div><h2>Explorar</h2><a href="/galeria">Galeria</a><a href="/reportagens">Reportagens</a><a href="/servicos">Serviços</a><a href="/app">Instalar aplicação ↓</a></div>
 <div><h2>Competição</h2><a href="/calendario">Calendário</a><a href="/classificacoes">Classificações</a><a href="/classificacoes#direto">Tempos em pista</a><a href="/portal">Área de piloto</a></div>
 <div><h2>Contacto</h2>${social}<a href="/servicos#contacto">Falar com o Telmo</a></div>
 <a class="to-top" href="#inicio" aria-label="Voltar ao topo">${icon('<path d="M12 21V3M4 11l8-8 8 8"/>')}</a></div>
@@ -154,7 +154,7 @@ for (const [key, name] of Object.entries(pages)) {
 <title>${title}</title><meta name="description" content="${name} — fotografia de automobilismo, provas e tempos de rallycross em Portugal.">
 <link rel="canonical" href="${url}"><meta property="og:url" content="${url}"><meta property="og:locale" content="pt_PT"><meta property="og:title" content="${title}"><meta property="og:image" content="https://telmopartilhas.pt/assets/rx/8.webp">
 <meta property="og:type" content="website"><meta name="theme-color" content="#0a0c0e">
-<link rel="icon" href="/assets/icon.png"><link rel="preload" href="/assets/display.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="icon" href="/assets/icon.png"><link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/assets/app-192.png"><script defer src="/js/app.js"></script><link rel="preload" href="/assets/display.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/css/rx.css?v=capa40">
 ${key === "index" ? '<link rel="preload" as="image" href="/assets/rx/lousada-1912.webp?v=41"><link rel="stylesheet" href="/css/pista.css?v=46">' : ""}
 ${["404", "portal"].includes(key) ? '<meta name="robots" content="noindex">' : ""}

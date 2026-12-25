@@ -178,3 +178,11 @@ O piloto entra em /portal e usa Descarregar em As minhas fotografias ou na image
 - Serviços permite editar e copiar mensagens. A pessoa envia a mensagem diretamente pelo Instagram ou Facebook. A plataforma não envia nem guarda estas mensagens.
 
 Para testar a consulta e a paginação com 124 registos isolados em SQLite, executar `node tests/media-page.mjs` em Node 24. Os testes de navegador usam Chromium e Playwright. Executar os testes de administração exclusivamente com dados descartáveis em loopback, pois criam contas, provas e ficheiros.
+
+## Aplicação instalável
+
+Em https://telmopartilhas.pt/app pode instalar-se a aplicação web no computador ou adicionar o ícone ao ecrã principal do telemóvel. O convite de instalação depende do navegador. A página tem instruções manuais e um QR com o endereço oficial. A aplicação abre em /, usa as contas do site e recebe as mesmas atualizações. No iOS pode ser necessário voltar a entrar na aplicação instalada.
+
+Durante a manutenção só os recursos de instalação e a página de instruções se juntam à lista de recursos públicos. A aplicação continua sujeita aos controlos de acesso do servidor. O service worker fornece uma página de recuperação em caso de falha de ligação e não grava respostas na Cache Storage. A consulta de fotografias, dados desportivos e área de piloto requer internet.
+
+Para testar com a manutenção ligada, inicia Wrangler em localhost e executa `python tests/app.py` com Playwright e Chromium. A variável TEST_ORIGIN permite escolher a origem de teste. CHROMIUM permite indicar o executável. Antes de lançar, valida a instalação através do Safari em iOS e do Chrome no Android e no computador.

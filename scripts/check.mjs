@@ -7,6 +7,8 @@ const files = [
   'src/delivery.js',
   'src/media-page.js',
   'public/js/photos.js',
+  'public/js/app.js',
+  'public/sw.js',
   'public/js/site.js',
   'public/js/results.js',
   'public/js/tracks.js',

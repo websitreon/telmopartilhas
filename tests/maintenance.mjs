@@ -59,3 +59,8 @@ assert.equal(
   await (await check("/admin/painel/", "HEAD", true)).text(),
   "/admin/",
 );
+
+for (const path of ["/app","/manifest.webmanifest","/sw.js","/js/app.js","/css/app.css","/assets/app-qr.svg","/assets/app-192.png","/assets/app-512.png"]) {
+  assert.equal((await check(path)).status, 200, path);
+  assert.equal((await check(path,"POST")).status, 503, path);
+}

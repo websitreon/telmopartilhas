@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="pt-PT">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Instalar a aplicação · Telmo Partilhas</title>
+    <meta name="theme-color" content="#0a0e10" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/assets/app-192.png" />
+    <link rel="icon" href="/assets/icon.png" />
+    <link rel="stylesheet" href="/css/app.css" />
+    <script src="/js/app.js" defer></script>
+  </head>
+  <body>
+    <header>
+      <a href="/"
+        ><img
+          src="/assets/mark.png"
+          width="56"
+          height="52"
+          alt="Telmo Partilhas" /></a
+      ><a href="/">Abrir site →</a>
+    </header>
+    <main>
+      <section>
+        <small>Aplicação oficial</small>
+        <h1>Telmo <em>Partilhas</em></h1>
+        <p>
+          Leva a pista contigo. Abre as galerias, acompanha os tempos e acede à
+          tua área de piloto numa janela própria.
+        </p>
+        <button id="install" hidden>Instalar aplicação ↓</button>
+        <p id="state" role="status"></p>
+        <div id="instructions">
+          <details id="pc" open>
+            <summary>Computador</summary>
+            <p>
+              Abre esta página no Chrome ou Edge. Seleciona o ícone de
+              instalação na barra de endereços e confirma em <b>Instalar</b>. No
+              Chrome também podes usar o menu ⋮ e procurar a opção de instalação
+              em <b>Transmitir, guardar e partilhar</b>.
+            </p>
+          </details>
+          <details id="android">
+            <summary>Android</summary>
+            <p>
+              No Chrome, abre o menu ⋮, toca em
+              <b>Adicionar ao ecrã principal</b> e escolhe
+              <b>Instalar</b> quando disponível.
+            </p>
+          </details>
+          <details id="ios">
+            <summary>iPhone e iPad</summary>
+            <p>
+              Abre esta página no Safari, toca em <b>Partilhar</b> e escolhe
+              <b>Adicionar ao ecrã principal</b>. Ativa
+              <b>Abrir como aplicação web</b> se a opção aparecer e toca em
+              <b>Adicionar</b>.
+            </p>
+          </details>
+        </div>
+        <p class="note">
+          Requer internet. Durante a manutenção, o acesso ao site continua
+          reservado.
+        </p>
+      </section>
+      <aside>
+        <div class="art">
+          <img src="/assets/mark.png" width="250" height="234" alt="" />
+        </div>
+        <div class="qr">
+          <img
+            src="/assets/app-qr.svg"
+            alt="Código QR para abrir esta página no telemóvel"
+          />
+          <div>
+            <strong>Instala no telemóvel</strong>
+            <p>Aponta a câmara para o código QR.</p>
+            <a href="https://telmopartilhas.pt/app">telmopartilhas.pt/app</a>
+          </div>
+        </div>
+      </aside>
+    </main>
+  </body>
+</html>
