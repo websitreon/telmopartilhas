@@ -1,5 +1,10 @@
-import { tracks, circuits, races27 } from "./tracks.js";
-import { schedule, indexResults, results } from "./results.js";
+import { tracks, circuits, races27 } from "./tracks.js?v=30";
+import {
+  changeFinal,
+  schedule,
+  indexResults,
+  results,
+} from "./results.js?v=30";
 const $ = (s) => document.querySelector(s),
   root = $("#content"),
   esc = (v) =>
@@ -71,8 +76,11 @@ import { portfolio } from "./photos.js";
 const { albums, photos: archive } = portfolio;
 const page = document.body.dataset.page,
   q = new URLSearchParams(location.search);
+root.addEventListener("change", ({ target }) => {
+  if (target.matches(".season-list select")) changeFinal(target);
+});
 const section = (title, body, url = "", link = "Ver tudo") =>
-  `<section class="block"><div class="head"><h2>${esc(title)}</h2>${url ? `<a class="link" href="${url}">${link} →</a>` : ""}</div>${body}</section>`;
+  `<section class="block"><div class="head"><h2>${esc(title).replace(/ (202[67])$/, ' <span class="year">$1</span>')}</h2>${url ? `<a class="link" href="${url}">${link} →</a>` : ""}</div>${body}</section>`;
 const cards = (rows, render, empty = "Sem publicações de momento.") =>
   rows.length
     ? '<div class="cards">' + rows.map(render).join("") + "</div>"
@@ -114,7 +122,7 @@ function carousel(cover) {
     slideClock = null;
     play.setAttribute("aria-label", "Reproduzir destaques");
     play.setAttribute("aria-pressed", "false");
-    play.textContent = "▶";
+    play.textContent = "▶︎";
   };
   stop();
   play.onclick = () => {

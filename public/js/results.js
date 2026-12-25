@@ -2,20 +2,42 @@ import { season, categories, documents } from "./season26.js";
 const events = season.slice().reverse();
 const base = "https://www.kronoracing.com/";
 const external = (path, title) =>
-  `<a href="${base}${path}" target="_blank" rel="noopener noreferrer">${title} ↗</a>`;
+  `<a href="${base}${path}" target="_blank" rel="noopener noreferrer">${title} <svg aria-hidden="true" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 16 16"><path d="M2 14 14 2M4 2h10v10"/></svg></a>`;
 const link = (e) => "/classificacoes?prova=" + e.id;
-export function schedule(limit = 8) {
+const divisionName = (e, f) =>
+  f.cat === "SuperCars" && ["153", "161"].includes(e.id)
+    ? "Super Cars / Open RX"
+    : categories[f.cat];
+function leaders(e, f) {
+  return `<ol>${f.rows
+    .slice(0, 3)
+    .map(
+      ([n, name, t], i) =>
+        `<li><b>${i + 1}</b><a href="/classificacoes?piloto=${encodeURIComponent(name)}">${name}</a><span>${t ? (i ? "+" : "") + t : "—"}</span></li>`,
+    )
+    .join("")}</ol>
+ <a class="final-link" href="${link(e)}&amp;categoria=${f.cat}">Ver final <span aria-hidden="true">→</span></a>`;
+}
+export function schedule(limit = events.length) {
   return (
     '<div class="season-list">' +
     events
       .slice(0, limit)
-      .map(
-        (e) =>
-          `<a href="${link(e)}"><span class="label">${e.date}</span><strong>${e.name}</strong><small>${e.club}</small><span>${e.finals.length} finais →</span></a>`,
-      )
+      .map((e) => {
+        const first = e.finals[0];
+        return `<article><div class="finish"><span class="label">${e.date}</span><a href="${link(e)}">${e.finals.length} finais →</a></div>
+ <h3>${e.name}</h3><small>${e.club}</small>
+ <select aria-label="Categoria · ${e.name}" data-event="${e.id}">${e.finals.map((f) => `<option value="${f.cat}">${divisionName(e, f)}</option>`).join("")}</select>
+ <div class="leaders" aria-live="polite">${leaders(e, first)}</div></article>`;
+      })
       .join("") +
     "</div>"
   );
+}
+export function changeFinal(select) {
+  const e = events.find((item) => item.id === select.dataset.event);
+  const f = e?.finals.find((item) => item.cat === select.value);
+  if (f) select.nextElementSibling.innerHTML = leaders(e, f);
 }
 export function indexResults(sources) {
   const people = new Set();
@@ -103,11 +125,8 @@ export function results(root, normal, esc) {
           count += finals.length;
           return `<section class="race"><div class="label">${e.date} 2026 · ${e.club}</div><div class="head"><h2>${e.name}</h2>${external("resultados?id=" + e.id, "Ver prova")}</div><div class="finals">${finals
             .map((f) => {
-              const title =
-                f.cat === "SuperCars" && ["153", "161"].includes(e.id)
-                  ? "Super Cars / Open RX"
-                  : categories[f.cat];
-              return `<article class="panel"><h3><a href="${link(e)}&amp;categoria=${f.cat}">${title} ↗</a></h3>
+              const title = divisionName(e, f);
+              return `<article class="panel"><h3><a href="${link(e)}&amp;categoria=${f.cat}">${title} <svg aria-hidden="true" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 16 16"><path d="M2 14 14 2M4 2h10v10"/></svg></a></h3>
  <table aria-label="${title} · ${e.name}"><thead><tr><th>Pos.</th><th>Nº</th><th>Piloto</th><th>Tempo / Dif.</th></tr></thead><tbody>${f.rows
    .map((row, i) => {
      const [n, name, time] = row;

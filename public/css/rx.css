@@ -1105,31 +1105,14 @@ output {
   }
 }
 /* Arquivo de provas */
-.season-list a {
-  display: grid;
-  align-items: center;
-  gap: 14px;
-  grid-template-columns: 130px 1fr 1fr auto;
-  border-top: 1px solid var(--line);
-  padding: 22px 4px;
-}
-.season-list strong {
-  font:
-    26px Track,
-    sans-serif;
-  text-transform: uppercase;
-}
-.season-list small,
 .race-note,
 .finals td:nth-child(2) {
   color: var(--dim);
 }
-.season-list a:hover,
 .race a:hover {
   color: var(--a);
   text-decoration: underline;
 }
-.season-list a span:last-child,
 .race a,
 .race-info a {
   color: var(--a);
@@ -1244,22 +1227,8 @@ output {
   .race-filters {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .season-list a {
-    grid-template-columns: 110px 1fr auto;
-  }
-  .season-list small {
-    display: none;
-  }
 }
 @media (max-width: 600px) {
-  .season-list a {
-    grid-template-columns: 1fr auto;
-    gap: 6px;
-  }
-  .season-list strong {
-    grid-row: 2;
-    grid-column: 1/-1;
-  }
   .race-filters {
     grid-template-columns: minmax(0, 1fr) auto;
     gap: 10px;
@@ -1282,28 +1251,13 @@ output {
     font-size: 13px;
   }
 }
-.rx-rounds article {
-  display: grid;
-  grid-template-columns: minmax(155px, 18%) 1fr auto auto;
-  gap: 26px;
-  align-items: center;
-  border-top: 1px solid var(--line);
-  padding: 20px 0;
-}
-.rx-rounds h3 {
-  margin: 0 0 4px;
-  font-size: clamp(23px, 2.1vw, 32px);
-}
-.rx-rounds small,
 .rx-tracks dt {
   color: var(--dim);
 }
-.rx-rounds a,
 .rx-tracks a {
   font-size: 14px;
   font-weight: bold;
 }
-.rx-rounds a:hover,
 .rx-tracks a:hover {
   text-decoration: underline;
 }
@@ -1340,16 +1294,6 @@ output {
   margin: 0;
   text-align: right;
   font-variant-numeric: tabular-nums;
-}
-@media (max-width: 760px) {
-  .rx-rounds article {
-    grid-template-columns: 1fr auto;
-    gap: 10px;
-  }
-  .rx-rounds article > div,
-  .rx-rounds .label {
-    grid-column: 1/-1;
-  }
 }
 .speed-flash {
   position: absolute;
@@ -1473,5 +1417,344 @@ output {
   #cover {
     scale: 1.04;
     transition: translate 0.5s ease-out;
+  }
+}
+/* Calendário e finais */
+.year {
+  color: var(--a);
+}
+.block > .head:after {
+  content: "";
+  height: 1px;
+  flex: 1;
+  background: linear-gradient(90deg, #364246, transparent);
+  margin: 0 1.4vw;
+}
+.block > .head .link {
+  order: 2;
+}
+.rx-rounds,
+.season-list {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(14px, 1.5vw, 24px);
+}
+.rx-rounds article,
+.season-list article {
+  --pad: clamp(16px, 1.6vw, 26px);
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  background: #12171a;
+  border-radius: 12px;
+  border: 1px solid #ffffff20;
+  transition:
+    transform 0.28s,
+    border-color 0.28s;
+}
+.rx-rounds article {
+  min-height: clamp(295px, 22vw, 375px);
+  padding: var(--pad) var(--pad) 0;
+}
+.rx-rounds img,
+.rx-rounds article:before {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: -2;
+  transition: transform 0.7s ease;
+}
+.rx-rounds article:before {
+  content: "";
+  z-index: -1;
+  background: linear-gradient(
+    180deg,
+    #05080870,
+    transparent 28%,
+    #080b0f4a 43%,
+    #06090ce8 72%,
+    #080c0f 98%
+  );
+}
+.rx-rounds img {
+  object-position: center 63%;
+}
+.round-top,
+.round-bottom,
+.finish,
+.final-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.round-top {
+  align-items: flex-start;
+  margin-bottom: 68px;
+}
+.round-id,
+.finish a,
+.round-bottom a,
+.final-link {
+  font-size: 13px;
+  font-weight: 700;
+}
+.round-id {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 10px;
+  letter-spacing: 1.6px;
+  text-transform: uppercase;
+  padding: 7px 10px;
+  background: #070a0dd9;
+  border-radius: 4px;
+}
+.round-id:before,
+.finish .label:before {
+  content: "";
+  display: inline-block;
+  width: 16px;
+  height: 12px;
+  background: repeating-conic-gradient(currentColor 0 25%, transparent 0 50%) 0
+    0/8px 8px;
+  transform: skew(-12deg);
+}
+.round-date {
+  display: grid;
+  min-width: 66px;
+  background: var(--a);
+  border-radius: 6px;
+  color: #051318;
+  font: 26px/1 Track;
+  text-align: center;
+  padding: 9px 10px 7px;
+  text-transform: uppercase;
+}
+.round-date b {
+  font: 800 11px/1.5 Arial;
+  letter-spacing: 2px;
+}
+.round-copy {
+  margin-top: auto;
+  text-shadow: 0 1px 5px #000;
+}
+.rx-rounds h3,
+.season-list h3 {
+  font-size: clamp(26px, 2.25vw, 38px);
+  line-height: 1.05;
+  letter-spacing: 0;
+  margin: 0 0 5px;
+}
+.rx-rounds small,
+.season-list small {
+  display: block;
+  color: #d4dadd;
+  font-size: 13px;
+  line-height: 1.4;
+}
+.round-bottom,
+.final-link {
+  border-top: 1px solid #ffffff26;
+  margin-top: 16px;
+}
+.round-bottom a {
+  min-height: 53px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.round-bottom svg,
+.final-link,
+.finish a:hover {
+  color: var(--a);
+}
+.season-list article {
+  padding: var(--pad) var(--pad) 0;
+  background: linear-gradient(140deg, #1c2529, #111619 60%);
+}
+.finish {
+  margin-bottom: 20px;
+}
+.finish .label {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  color: var(--a);
+}
+.season-list select {
+  margin: 20px 0 6px;
+  width: 100%;
+  padding: 10px 12px;
+  font-size: 14px;
+  font-weight: bold;
+  background: #0b0e11;
+  cursor: pointer;
+}
+.season-list select:hover {
+  border-color: var(--a);
+}
+.leaders {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+.leaders ol {
+  padding: 0;
+  margin: 0 0 auto;
+  list-style: none;
+}
+.leaders li {
+  display: grid;
+  grid-template-columns: 26px 1fr auto;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 0;
+  font-weight: 600;
+  font-size: 14px;
+  line-height: 1.25;
+}
+.leaders li + li {
+  border-top: 1px solid #ffffff10;
+}
+.leaders li b {
+  color: #121518;
+  background: #bdcbd5;
+  text-align: center;
+  font: 18px/25px Track;
+  border-radius: 4px;
+}
+.leaders li:first-child b {
+  background: #ffc65b;
+}
+.leaders li:nth-child(3) b {
+  background: #e2996b;
+}
+.leaders li span {
+  font: 13px monospace;
+  color: #c4cbd0;
+}
+.leaders li:first-child span {
+  color: var(--a);
+}
+.final-link {
+  margin-top: 5px;
+  min-height: 51px;
+}
+.final-link span {
+  font-size: 21px;
+  transition: transform 0.2s;
+}
+.final-link:hover {
+  color: white;
+}
+.final-link:hover span {
+  transform: translateX(4px);
+}
+.rx-tracks .panel,
+.finals .panel {
+  background: linear-gradient(135deg, #182225, #111518 65%);
+}
+.rx-tracks article:target {
+  box-shadow: 0 0 0 2px var(--a);
+}
+.top:after {
+  content: "";
+  position: absolute;
+  left: 5.5%;
+  bottom: 0;
+  background: var(--a);
+  height: 3px;
+  width: clamp(50px, 7vw, 125px);
+  transform: skew(-30deg);
+}
+.top h1 {
+  text-shadow: 0 5px 25px #0009;
+}
+#play-slides {
+  color: var(--a);
+  font-family: Arial, sans-serif;
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .rx-rounds article:hover,
+  .season-list article:hover {
+    transform: translateY(-4px);
+    border-color: #1cdbcd88;
+  }
+  .rx-rounds article:hover img {
+    transform: scale(1.055);
+  }
+  .tile:hover,
+  .photo:hover {
+    outline: 1px solid var(--a);
+  }
+}
+@media (max-width: 1050px) {
+  .rx-rounds,
+  .season-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .rx-rounds article:last-child:nth-child(odd),
+  .season-list article:last-child:nth-child(odd) {
+    grid-column: 1/-1;
+  }
+}
+@media (max-width: 700px) {
+  .rx-rounds,
+  .season-list {
+    grid-template-columns: 100%;
+  }
+  .block > .head:after {
+    display: none;
+  }
+  .rx-rounds article {
+    min-height: 275px;
+  }
+  .head .link {
+    text-align: right;
+  }
+  .round-top {
+    margin-bottom: 54px;
+  }
+  .leaders li {
+    font-size: 13px;
+  }
+}
+.round-date {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.round-date b {
+  display: block;
+}
+.rx-rounds img {
+  height: 81%;
+  object-position: center 73%;
+  mask-image: linear-gradient(black 74%, transparent);
+}
+.rx-rounds article {
+  background: #06090c;
+}
+.rx-rounds article:before {
+  background: linear-gradient(
+    #05080870,
+    transparent 30%,
+    #06090c38 45%,
+    #06090ce0 75%
+  );
+}
+@media (max-width: 365px) {
+  .round-id {
+    padding: 6px;
+    font-size: 9px;
+    letter-spacing: 1px;
+  }
+  .round-date {
+    font-size: 23px;
   }
 }

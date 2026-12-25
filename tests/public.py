@@ -16,6 +16,11 @@ with sync_playwright() as p:
     a.select_option('#timingSession',index=1)
     expect(a.locator('#timing tbody tr').first).to_contain_text('0:40.050')
    if path=='pilotos':expect(a.locator('#list .panel')).to_have_count(2)
+   if path=='calendario':
+    expect(a.locator('.rx-rounds article')).to_have_count(6)
+    expect(a.locator('.season-list article')).to_have_count(8)
+    a.locator('.rx-rounds a').first.click()
+    expect(a.locator('#pista-lousada:target')).to_be_visible()
    if path=='portal':expect(a.locator('#driver-login')).to_be_visible()
    if path=='galeria':expect(a.locator('.photo')).to_have_count(10)
    if path=='':
@@ -41,6 +46,13 @@ with sync_playwright() as p:
      expect(a.locator('nav')).to_be_visible()
      a.click('#menu')
     if width in [390,1440]:a.screenshot(path=f'../ed{width}.jpg',quality=75)
+    expect(a.locator('.rx-rounds article')).to_have_count(3)
+    expect(a.locator('.season-list article')).to_have_count(3)
+    result=a.locator('.season-list article').first
+    expect(result.locator('li').first).to_contain_text('Fábio Machado')
+    result.locator('select').select_option('SuperCars')
+    expect(result.locator('li').first).to_contain_text('Sérgio Dias')
+    assert 'categoria=SuperCars' in result.locator('.final-link').get_attribute('href')
    assert a.evaluate("document.documentElement.scrollWidth<=innerWidth"),(width,path)
   a.locator('.photo').first.click()
   a.click('#forward')
