@@ -46,9 +46,13 @@ const ms = (n) =>
         ":" +
         ((n % 60000) / 1000).toFixed(3).padStart(6, "0");
 const img = (id, small = false) =>
-  /^rx[0-9]$/.test(id)
-    ? "/assets/rx/" + id[2] + (small ? "-s" : "") + ".webp"
-    : "/api/media/" + encodeURIComponent(id);
+  !small && id === "rx0"
+    ? "/assets/rx/0.jpg"
+    : !small && (id === "rx4" || id === "rx8")
+      ? "/assets/rx/" + id[2] + ".webp?v=39"
+      : /^rx[0-9]$/.test(id)
+        ? "/assets/rx/" + id[2] + (small ? "-s" : "") + ".webp"
+        : "/api/media/" + encodeURIComponent(id);
 const table = (headers, rows) =>
   rows.length
     ? `<div class="scroll" tabindex="0"><table><thead><tr>${headers
@@ -212,8 +216,27 @@ function carousel(cover) {
     $(".intro p").textContent = cover.intro;
   }
   let n = 0;
+  const wide = matchMedia("(min-width:1152px) and (min-height:600px)");
+  function previews() {
+    if (!wide.matches) return;
+    for (const [selector, step] of [
+      [".wing.before", -1],
+      [".wing.after", 1],
+    ]) {
+      const button = $(selector),
+        index = (n + step + 3) % 3;
+      button.querySelector("img").src = img(slides[index][0]);
+      button.querySelector("span").textContent = "0" + (index + 1);
+      button.onclick = () => {
+        stop();
+        show(step);
+      };
+    }
+  }
+  wide.addEventListener("change", previews, options);
   function show(delta) {
     n = (n + delta + 3) % 3;
+    previews();
     document
       .querySelectorAll("[data-frame]")
       .forEach((el, i) => el.setAttribute("aria-pressed", i === n));
@@ -283,7 +306,7 @@ function carousel(cover) {
   };
   function resetDrag() {
     start = null;
-    $(".camera").style.transform = "";
+    $(".headline").style.transform = "";
   }
   hero.addEventListener(
     "touchstart",
@@ -301,10 +324,8 @@ function carousel(cover) {
         dy = e.touches[0].clientY - start.clientY;
       if (Math.abs(dy) > Math.abs(dx) && Math.abs(dy) > 10) return resetDrag();
       if (Math.abs(dx) > 10 && !reduced.matches)
-        $(".camera").style.transform =
-          "scale(1.06) translateX(" +
-          Math.max(-2.6, Math.min(2.6, dx / 35)) +
-          "%)";
+        $(".headline").style.transform =
+          "translateX(" + Math.max(-2.6, Math.min(2.6, dx / 35)) + "%)";
     },
     options,
   );
@@ -585,7 +606,7 @@ function agenda(events) {
   );
 }
 async function home() {
-  import("./pista.js?v=38")
+  import("./pista.js?v=39")
     .then(({ drive }) => drive($(".hero")))
     .catch(() => {});
   carousel();

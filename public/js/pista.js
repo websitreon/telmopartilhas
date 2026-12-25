@@ -1,8 +1,7 @@
-// A distância percorrida na página controla a câmara. O scroll permanece nativo.
+// Só o título acompanha o movimento. A fotografia mantém a resolução de apresentação.
 export function drive(hero) {
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-  const scene = hero.querySelector(".scene"),
-    title = hero.querySelector(".headline");
+  const title = hero.querySelector(".headline");
   const words = title.querySelector("h1");
   function fit() {
     words.style.scale = Math.min(
@@ -21,21 +20,9 @@ export function drive(hero) {
     if (rect.bottom < -20 && !reduced.matches) return;
     const travel = Math.max(0, Math.min(1, -rect.top / rect.height));
     if (reduced.matches) {
-      scene.style.transform = title.style.transform = "";
+      title.style.transform = "";
       return;
     }
-    scene.style.transform =
-      "translate3d(" +
-      x * 0.9 +
-      "%, " +
-      (travel * 22 + y * 0.65) +
-      "%, " +
-      travel * 22 +
-      "vmax) rotateY(" +
-      -x * 0.85 +
-      "deg) rotateX(" +
-      y * 0.55 +
-      "deg)";
     title.style.transform =
       "translate3d(" +
       -x * 2 +

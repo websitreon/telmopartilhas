@@ -155,8 +155,8 @@ for (const [key, name] of Object.entries(pages)) {
 <link rel="canonical" href="${url}"><meta property="og:url" content="${url}"><meta property="og:locale" content="pt_PT"><meta property="og:title" content="${title}"><meta property="og:image" content="https://telmopartilhas.pt/assets/rx/8.webp">
 <meta property="og:type" content="website"><meta name="theme-color" content="#0a0c0e">
 <link rel="icon" href="/assets/icon.png"><link rel="preload" href="/assets/display.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/css/rx.css?v=grelha38">
-${key === "index" ? '<link rel="preload" as="image" href="/assets/rx/4.webp"><link rel="stylesheet" href="/css/pista.css?v=38">' : ""}
+<link rel="stylesheet" href="/css/rx.css?v=foto39">
+${key === "index" ? '<link rel="preload" as="image" href="/assets/rx/4.webp?v=39"><link rel="stylesheet" href="/css/pista.css?v=39">' : ""}
 ${["404", "portal"].includes(key) ? '<meta name="robots" content="noindex">' : ""}
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"Telmo Partilhas","url":"https://telmopartilhas.pt/"}</script>
 </head><body id="inicio" data-page="${key}">
@@ -179,10 +179,12 @@ ${["404", "portal"].includes(key) ? '<meta name="robots" content="noindex">' : "
       key === "index"
         ? `<section class="hero" data-shot="rx4" aria-label="Destaques">
 <div class="camera"><div class="scene">
-<img fetchpriority="high" class="exposure" id="cover" src="/assets/rx/4.webp" alt="Euro RX de Portugal">
+<img fetchpriority="high" class="exposure" id="cover" src="/assets/rx/4.webp?v=39" alt="Euro RX de Portugal">
 <div class="headline"><h1><span>Rallycross</span> <em>sem filtros.</em></h1></div>
 <div class="grid-cars" aria-hidden="true"></div></div></div>
 <button type="button" class="view-photo" tabindex="-1" aria-label="Abrir fotografia em destaque"></button>
+<button type="button" class="wing before" aria-label="Fotografia anterior"><img alt=""><span aria-hidden="true">01</span></button>
+<button type="button" class="wing after" aria-label="Fotografia seguinte"><img alt=""><span aria-hidden="true">03</span></button>
 <div class="wrap heroInner"><div class="intro">
 <p>Da partida à bandeira de xadrez, pela objetiva de Telmo Partilhas.</p>
 <div class="actions"><a class="button primary" href="/galeria"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 7h5l2-3h6l2 3h5v13H2Z"/><circle cx="12" cy="13" r="4"/></svg>Explorar galeria</a><a class="button outline" href="/classificacoes#direto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18"><circle cx="12" cy="14" r="8"/><path d="M9 2h6m-3 0v4m0 8 4-4m2-2 2-2"/></svg>Tempos em pista</a></div></div>
@@ -191,6 +193,6 @@ ${["404", "portal"].includes(key) ? '<meta name="robots" content="noindex">' : "
     }
 <div id="content" class="wrap">${copy[key] || '<p role="status">A carregar…</p>'}</div></main>
 ${footer}
-<script type="module" src="/js/site.js?v=grelha38"></script>${key === "portal" ? '<script defer src="/js/portal.js?v=grelha38"></script>' : ""}</body></html>`,
+<script type="module" src="/js/site.js?v=foto39"></script>${key === "portal" ? '<script defer src="/js/portal.js?v=foto39"></script>' : ""}</body></html>`,
   );
 }
