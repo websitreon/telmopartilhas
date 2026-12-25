@@ -370,3 +370,109 @@ dialog.track-run[open] {
 #content:focus {
   outline: none;
 }
+.track-run canvas {
+  background: #080b0c;
+}
+.track-run::after,
+.lap-cover {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.track-run::after {
+  content: "";
+  background:
+    linear-gradient(
+      180deg,
+      #07132245,
+      transparent 28%,
+      transparent 62%,
+      #02070dc4
+    ),
+    radial-gradient(ellipse at center, transparent 44%, #04122654);
+  z-index: 0;
+}
+.lap-cover {
+  background: center 62% / cover;
+}
+.lap-map,
+.lap-controls,
+.track-run .skip-run,
+.track-run .run-progress {
+  z-index: 1;
+}
+.lap-map {
+  position: absolute;
+  inset: 5% auto auto 5%;
+  width: clamp(92px, 13vw, 164px);
+  padding: 10px 12px;
+  color: #fff;
+  background: #071116cb;
+  border-left: 2px solid #23dccb;
+  font: 700 11px/1.5 Arial;
+  letter-spacing: 0.11em;
+}
+.lap-map svg {
+  display: block;
+  width: 100%;
+  stroke: white;
+  fill: none;
+  stroke-width: 5;
+  stroke-linejoin: round;
+  margin-bottom: 5px;
+}
+.lap-map span {
+  display: block;
+  font-size: 10px;
+  color: #c2d4d7;
+}
+.lap-controls {
+  position: absolute;
+  left: 5%;
+  bottom: max(24px, env(safe-area-inset-bottom));
+  display: flex;
+  gap: 6px;
+}
+.lap-controls button {
+  border: 1px solid #ffffff62;
+  color: white;
+  border-radius: 5px;
+  background: #060b10bc;
+  cursor: pointer;
+  font: 700 14px Arial;
+  min-width: 55px;
+  min-height: 44px;
+}
+.lap-controls .pause-lap {
+  min-width: 82px;
+}
+.track-run button:hover {
+  background: #12d9c6;
+  color: #071116;
+}
+.track-run.still :is(.lap-map, .lap-controls) {
+  display: none;
+}
+.still .lap-cover {
+  animation: lap-close 1.2s ease both;
+}
+@keyframes lap-close {
+  to {
+    transform: scale(1.46);
+    opacity: 0;
+  }
+}
+@media (max-width: 420px) {
+  .track-run .skip-run {
+    padding: 10px 8px;
+    min-height: 44px;
+    font-size: 12px;
+  }
+  .lap-controls button {
+    font-size: 12px;
+    min-width: 46px;
+  }
+  .lap-controls .pause-lap {
+    min-width: 68px;
+  }
+}

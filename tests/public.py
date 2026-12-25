@@ -86,7 +86,16 @@ with sync_playwright() as p:
      else:a.click('#enter-grid')
      if width!=320:
       expect(a.locator('.track-run[open] canvas')).to_be_visible()
-      if width==390:a.tap('.skip-run')
+      if width==390:
+       if a.locator('.pause-lap').is_visible():
+        a.tap('.pause-lap')
+        expect(a.locator('.pause-lap')).to_have_text('Retomar')
+        for label in ('0,5×','0,25×','1×'):
+         a.tap('.pace')
+         expect(a.locator('.pace')).to_have_text(label)
+        a.tap('.pause-lap')
+        expect(a.locator('.pause-lap')).to_have_text('Pausar')
+       a.tap('.skip-run')
      expect(a.locator('#content')).to_be_focused(timeout=20000)
      expect(a.locator('.track-run')).to_have_count(0)
      assert abs(a.locator('#content').bounding_box()['y'])<2

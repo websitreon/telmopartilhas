@@ -156,7 +156,7 @@ for (const [key, name] of Object.entries(pages)) {
 <meta property="og:type" content="website"><meta name="theme-color" content="#0a0c0e">
 <link rel="icon" href="/assets/icon.png"><link rel="preload" href="/assets/display.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/css/rx.css?v=capa40">
-${key === "index" ? '<link rel="preload" as="image" href="/assets/rx/lousada-1912.webp?v=41"><link rel="stylesheet" href="/css/pista.css?v=43">' : ""}
+${key === "index" ? '<link rel="preload" as="image" href="/assets/rx/lousada-1912.webp?v=41"><link rel="stylesheet" href="/css/pista.css?v=46">' : ""}
 ${["404", "portal"].includes(key) ? '<meta name="robots" content="noindex">' : ""}
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"Telmo Partilhas","url":"https://telmopartilhas.pt/"}</script>
 </head><body id="inicio" data-page="${key}">
@@ -191,6 +191,6 @@ ${["404", "portal"].includes(key) ? '<meta name="robots" content="noindex">' : "
     }
 <div id="content" class="wrap">${copy[key] || '<p role="status">A carregar…</p>'}</div></main>
 ${footer}
-<script type="module" src="/js/site.js?v=capa45"></script>${key === "portal" ? '<script defer src="/js/portal.js?v=capa40"></script>' : ""}</body></html>`,
+<script type="module" src="/js/site.js?v=capa46"></script>${key === "portal" ? '<script defer src="/js/portal.js?v=capa40"></script>' : ""}</body></html>`,
   );
 }

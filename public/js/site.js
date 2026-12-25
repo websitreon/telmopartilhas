@@ -426,7 +426,7 @@ function agenda(events) {
   );
 }
 async function home() {
-  import("./pista.js?v=45")
+  import("./pista.js?v=46")
     .then(({ drive }) => drive($(".hero")))
     .catch(() => {});
   setCover();
