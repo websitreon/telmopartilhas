@@ -118,7 +118,7 @@
       cache.media
         .map(
           (m) =>
-            `<div class="list-row"><img loading="lazy" src="${esc(base + m.url)}" alt=""><span><b>${esc(m.title || m.filename)}</b><small>${esc(m.album || m.event_name || "Sem prova")} · ${m.is_public ? "PÚBLICA" : "PRIVADA"}</small></span><a href="${esc(base + m.url)}" target="_blank" rel="noopener">Abrir ↗</a>${m.builtin ? `<button data-edit="${esc(m.id)}">Editar</button>` : ""}</div>`,
+            `<div class="list-row"><img loading="lazy" src="${esc(base + m.url)}" alt=""><span><b>${esc(m.title || m.filename)}</b><small>${esc(m.album || m.event_name || "Sem prova")} · ${m.is_public ? "PÚBLICA" : "PRIVADA"}${m.driver_id ? " · " + esc(cache.drivers.find((d) => d.id === m.driver_id)?.name || "Piloto") : ""}</small></span><a href="${esc(base + m.url)}" target="_blank" rel="noopener">Abrir ↗</a><button data-deliver="${esc(m.id)}">${m.driver_id ? "Alterar piloto" : "Atribuir"}</button>${m.builtin ? `<button data-edit="${esc(m.id)}">Editar</button>` : ""}</div>`,
         )
         .join("") || '<p class="list-empty">Ainda sem fotografias.</p>';
     document.querySelectorAll("[data-session-action]").forEach((button) =>
@@ -569,11 +569,42 @@
     $("#driver-form [name=email]").focus();
   };
   const edit = $("#photo-edit");
+  const delivery = $("#delivery");
+  delivery.onsubmit = async (ev) => {
+    ev.preventDefault();
+    const result = $("#delivery-status");
+    result.textContent = "A guardar…";
+    try {
+      await json(
+        "/api/admin/delivery",
+        Object.fromEntries(new FormData(delivery)),
+      );
+      await refresh();
+      result.textContent = "Associação atualizada.";
+    } catch (error) {
+      result.textContent = error.message;
+    }
+  };
   $("#media-list").onclick = (e) => {
+    const item = cache.media.find((x) => x.id === e.target.dataset.deliver);
+    if (item) {
+      edit.hidden = true;
+      delivery.hidden = false;
+      $("#delivery-title").textContent = item.title || item.filename;
+      $("#delivery-status").textContent = "";
+      delivery.elements.id.value = item.id;
+      const choices = delivery.elements.driver_id;
+      choices.innerHTML = $("#media-driver").innerHTML;
+      choices.options[0].textContent = "Sem piloto · retirar acesso";
+      choices.value = item.driver_id || "";
+      choices.focus();
+      return;
+    }
     const photo = cache.media.find(
       (m) => m.builtin && m.id === e.target.dataset.edit,
     );
     if (!photo) return;
+    delivery.hidden = true;
     edit.hidden = false;
     for (const k of ["id", "title", "caption"])
       edit.elements[k].value = photo[k];

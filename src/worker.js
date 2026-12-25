@@ -1,3 +1,4 @@
+import {assignPhoto,publishedPortfolio,library,download} from './delivery.js';
 import {finals,withCalendar,withRoster,useEvent,useDriver,photos,editPhoto} from './catalog.js';
 import { preview } from './preview.js';
 import { maintenance } from './maintenance.js';
@@ -244,6 +245,13 @@ async function driverApi(request, env, url) {
   if (path.startsWith('/api/driver/')) {
     const driver = await verifyDriverSession(request, env);
     if (!driver) return json({ ok: false, error: 'Inicia sessão para continuar.' }, 401);
+    const requested=path.match(/^\/api\/driver\/download\/(rx[0-9]|[a-f0-9-]{36})$/);
+    if(requested && request.method==='GET')return download(request,env,driver.driver_id,requested[1]);
+    if(path==='/api/driver/photos' && request.method==='GET'){
+      const offset=Number(url.searchParams.get('offset'));
+      if(!Number.isSafeInteger(offset)||offset<0)return json({ok:false,error:'Página inválida.'},400);
+      return json({ok:true,...await library(env.DB,driver.driver_id,offset)});
+    }
     if (path === '/api/driver/me' && request.method === 'GET') return json({ ok: true, driver });
     if (path === '/api/driver/summary' && request.method === 'GET') {
       const entries = await env.DB.prepare(`SELECT ee.id,ee.car_number,ee.category,e.id AS event_id,e.name AS event_name,e.start_date
@@ -251,8 +259,7 @@ async function driverApi(request, env, url) {
       const laps = await env.DB.prepare(`SELECT l.id,l.session_id,l.lap_number,l.lap_time_ms,l.passed_at,l.source,rs.name AS session_name,e.name AS event_name
         FROM laps l JOIN event_entries ee ON ee.id=l.entry_id JOIN race_sessions rs ON rs.id=l.session_id JOIN events e ON e.id=rs.event_id
         WHERE ee.driver_id=? AND l.valid=1 ORDER BY l.passed_at DESC LIMIT 100`).bind(driver.driver_id).all();
-      const images = await env.DB.prepare("SELECT id,title FROM media WHERE driver_id=? AND content_type LIKE 'image/%' ORDER BY created_at DESC LIMIT 100").bind(driver.driver_id).all();
-      return json({ ok: true, entries: entries.results || [], laps: laps.results || [], images: images.results || [] });
+      return json({ok:true,entries:entries.results||[],laps:laps.results||[],...await library(env.DB,driver.driver_id)});
     }
     if (path === '/api/driver/password' && request.method === 'POST') {
       if (!requireSameOrigin(request)) return json({ ok: false }, 403);
@@ -278,6 +285,14 @@ async function adminApi(request, env, url) {
   if (!actor) return json({ ok: false, error: 'Acesso administrativo não autorizado. Confirma o Cloudflare Access.' }, 403);
   if (!requireSameOrigin(request)) return json({ ok: false, error: 'Origem inválida.' }, 403);
 
+  if(path==='/api/admin/delivery' && request.method==='POST'){
+    if(request.headers.get('Origin')!==url.origin || !request.headers.get('Content-Type')?.startsWith('application/json'))return json({ok:false,error:'Pedido inválido.'},403);
+    const input=await bodyJson(request);
+    if(typeof input.driver_id!=='string'||typeof input.id!=='string'||!await assignPhoto(env.DB,input.id,input.driver_id))
+      return json({ok:false,error:'Confirma a fotografia e o piloto.'},400);
+    await audit(env,actor,'delivery','media',input.id,input.driver_id);
+    return json({ok:true});
+  }
   if(path==='/api/admin/archive' && request.method==='GET') return json({ok:true,finals});
   if(path==='/api/admin/portfolio' && request.method==='POST'){
     const b=await bodyJson(request);
@@ -453,9 +468,9 @@ async function adminApi(request, env, url) {
     return json({ ok: true, media: { id: mediaId, url: `/api/media/${mediaId}`, title: text(form.get('title'), 180), is_public: isPublic } }, 201);
   }
   if (path === '/api/admin/media' && request.method === 'GET') {
-    const rows = await env.DB.prepare(`SELECT m.id,m.filename,m.content_type,m.size_bytes,m.title,m.caption,m.is_public,m.created_at,e.name AS event_name
+    const rows = await env.DB.prepare(`SELECT m.id,m.driver_id,m.filename,m.content_type,m.size_bytes,m.title,m.caption,m.is_public,m.created_at,e.name AS event_name
       FROM media m LEFT JOIN events e ON e.id=m.event_id ORDER BY m.created_at DESC LIMIT 100`).all();
-    return json({ ok: true, media: [...(rows.results || []).map(x => ({ ...x, url: `/api/media/${x.id}` })),...await photos(env.DB)] });
+    return json({ ok: true, media: [...(rows.results || []).map(x => ({ ...x, url: `/api/media/${x.id}` })),...await publishedPortfolio(env.DB)] });
   }
   return json({ ok: false, error: 'Endpoint administrativo não encontrado.' }, 404);
 }

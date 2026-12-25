@@ -45,7 +45,8 @@ with sync_playwright() as pw:
  expect(a.locator('#drivers-list')).to_contain_text(email)
  a.locator('[data-profile]').first.click()
  a.fill('#driver-form [name=email]','perfil@example.invalid')
- a.fill('#driver-form [name=password]',secrets.token_urlsafe(20))
+ pwd2=secrets.token_urlsafe(20)
+ a.fill('#driver-form [name=password]',pwd2)
  a.click('#driver-form button')
  expect(a.locator('#drivers-list')).to_contain_text('perfil@example.invalid')
  print('Contas OK')
@@ -71,6 +72,12 @@ with sync_playwright() as pw:
  expect(a.locator('#laps .list-row').first).to_contain_text('39.789')
  print('Cronometragem OK')
  go('fotografias')
+ driver_id=a.locator('#media-driver option').filter(has_text='Nome de Teste').get_attribute('value')
+ a.click('[data-deliver="rx9"]')
+ a.select_option('#delivery select',driver_id)
+ a.click('#delivery button')
+ expect(a.locator('#delivery-status')).to_contain_text('atualizada')
+ a.select_option('#media-driver',driver_id)
  a.set_input_files('#files',['public/assets/rx/0.webp','public/assets/rx/1.webp'])
  a.click('#media-form button')
  expect(a.locator('#media-status')).to_contain_text('2 de 2')
@@ -82,5 +89,29 @@ with sync_playwright() as pw:
  a.fill('#driver-login [name=password]',pwd)
  a.click('#driver-login button')
  expect(a.locator('#driver-logout')).to_be_visible()
- print('R2, galeria e autenticação OK')
+ expect(a.locator('#my-images img')).to_have_count(3)
+ links=a.locator('#my-images a[download]')
+ from pathlib import Path
+ saved=[]
+ for i in [0,2]:
+  target=links.nth(i); saved.append(target.get_attribute('href'))
+  with a.expect_download() as grab:target.click()
+  download=grab.value
+  assert download.suggested_filename.endswith('.webp')
+  payload=download.path().read_bytes()
+  choices=[9] if i==2 else [0,1]
+  assert any(payload==Path(f'public/assets/rx/{n}.webp').read_bytes() for n in choices)
+ a.locator('#my-images .photo').first.click()
+ expect(a.locator('dialog[open] a[download]')).to_have_attribute('href',saved[0])
+ a.click('#zoom');a.click('#close')
+ a.click('#driver-logout')
+ expect(a.locator('#driver-login')).to_be_visible()
+ for link in saved:assert a.evaluate('async path => (await fetch(path)).status',link)==401
+ a.fill('#driver-login [name=email]','perfil@example.invalid')
+ a.fill('#driver-login [name=password]',pwd2)
+ a.click('#driver-login button')
+ expect(a.locator('#driver-logout')).to_be_visible()
+ expect(a.locator('#my-images img')).to_have_count(0)
+ for link in saved:assert a.evaluate('async path => (await fetch(path)).status',link)==404
+ print('Downloads e isolamento OK')
  assert not errors,errors

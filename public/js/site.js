@@ -92,7 +92,53 @@ const status = (x) =>
     scheduled: "Agendada",
     finished: "Terminada",
   })[x] || "—";
+let slideClock;
 function carousel(cover) {
+  const hero = $(".hero");
+  const play = $("#play-slides");
+  const motion = matchMedia(
+    "(prefers-reduced-motion: no-preference) and (pointer:fine)",
+  );
+  hero.onpointermove = (e) => {
+    if (!motion.matches) return;
+    const box = hero.getBoundingClientRect();
+    $("#cover").style.translate =
+      (0.5 - (e.clientX - box.left) / box.width) * 1.8 +
+      "% " +
+      (0.5 - (e.clientY - box.top) / box.height) * 2.8 +
+      "%";
+  };
+  hero.onpointerleave = () => ($("#cover").style.translate = "");
+  const stop = () => {
+    clearInterval(slideClock);
+    slideClock = null;
+    play.setAttribute("aria-label", "Reproduzir destaques");
+    play.setAttribute("aria-pressed", "false");
+    play.textContent = "▶";
+  };
+  stop();
+  play.onclick = () => {
+    if (slideClock) return stop();
+    play.setAttribute("aria-label", "Pausar destaques");
+    play.setAttribute("aria-pressed", "true");
+    play.textContent = "Ⅱ";
+    show(1);
+    slideClock = setInterval(() => {
+      if (
+        !document.hidden &&
+        !document.querySelector("dialog[open]") &&
+        hero.getBoundingClientRect().bottom > 0
+      )
+        show(1);
+    }, 5500);
+  };
+  hero.onkeydown = (e) => {
+    if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+      e.preventDefault();
+      stop();
+      show(e.key === "ArrowLeft" ? -1 : 1);
+    }
+  };
   const slides = (cover?.images || ["rx8", "rx0", "rx4"]).map((id, i) => {
     const title =
       cover?.captions[i] ||
@@ -123,19 +169,38 @@ function carousel(cover) {
         ],
         { duration: 480 },
       );
+    if (delta && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      $(".speed-flash").animate(
+        [
+          { transform: "translateX(-140%) skewX(-22deg)", opacity: 0 },
+          { opacity: 0.8, offset: 0.36 },
+          { transform: "translateX(670%) skewX(-22deg)", opacity: 0 },
+        ],
+        { duration: 630, easing: "ease-out" },
+      );
+    }
     $("#cover").src =
       slides[n][0] === "rx0" ? "/assets/rx/0.webp" : img(slides[n][0]);
     $("#caption").textContent = $("#cover").alt = slides[n][1];
     $("#slide").textContent = "0" + (n + 1);
     $(".line").style.setProperty("--progress", ((n + 1) * 100) / 3 + "%");
   }
-  $("#prev").onclick = () => show(-1);
-  $("#next").onclick = () => show(1);
+  $("#prev").onclick = () => {
+    stop();
+    show(-1);
+  };
+  $("#next").onclick = () => {
+    stop();
+    show(1);
+  };
   show(0);
   const strip = $(".frames");
   strip.onclick = (e) => {
     const el = e.target.closest("[data-frame]");
-    if (el) show(Number(el.dataset.frame) - n);
+    if (el) {
+      stop();
+      show(Number(el.dataset.frame) - n);
+    }
   };
   $("#expand").onclick = () =>
     lightbox(
@@ -150,9 +215,16 @@ function carousel(cover) {
   $(".hero").ontouchstart = (e) => (start = e.touches[0].clientX);
   $(".hero").ontouchend = (e) => {
     let dx = e.changedTouches[0].clientX - start;
-    if (Math.abs(dx) > 70) show(dx < 0 ? 1 : -1);
+    if (Math.abs(dx) > 70) {
+      stop();
+      show(dx < 0 ? 1 : -1);
+    }
   };
 }
+if (page === "portal")
+  document.addEventListener("pilot-view", (e) =>
+    lightbox(e.detail.items, e.detail.index, true),
+  );
 function lightbox(items, initial, personal = false) {
   const dialog = document.createElement("dialog");
   document.body.append(dialog);
@@ -160,7 +232,30 @@ function lightbox(items, initial, personal = false) {
   function show(delta) {
     i = (i + delta + items.length) % items.length;
     const x = items[i];
-    dialog.innerHTML = `<img src="${img(x.id)}" alt="${esc(x.title)}"><div>${esc(x.title)} · ${i + 1} / ${items.length}</div><small>${esc(x.caption)}</small><div class="actions"><button aria-label="Anterior" id="back">←</button><button aria-label="Seguinte" id="forward">→</button>${personal ? "" : '<button id="save">' + (x.saved ? "♥ Guardada" : "♡ Favorita") + '</button><button id="share">Partilhar</button>'}${x.download ? '<a class="button" download href="' + img(x.id) + '?download">Descarregar</a>' : '<a class="button" href="/servicos?foto=' + x.id + '#pedido">Pedir foto</a>'}<button id="close">Fechar ×</button></div><output></output>`;
+    dialog.innerHTML = `<div class="lens"><img src="${img(x.id)}" alt="${esc(x.title)}"></div><div>${esc(x.title)} · ${i + 1} / ${items.length}</div><small>${esc(x.caption)}</small><div class="actions"><button aria-label="Anterior" id="back">←</button><button aria-label="Seguinte" id="forward">→</button>${personal ? "" : '<button id="save">' + (x.saved ? "♥ Guardada" : "♡ Favorita") + '</button><button id="share">Partilhar</button>'}<button id="zoom" aria-pressed="false">Ampliar 2×</button>${personal ? '<a class="button primary" download href="/api/driver/download/' + encodeURIComponent(x.id) + '">Descarregar ↓</a>' : '<a class="button" href="/servicos?foto=' + x.id + '#pedido">Pedir foto</a>'}<button id="close">Fechar ×</button></div><output></output>`;
+    const lens = dialog.querySelector(".lens");
+    const zoom = dialog.querySelector("#zoom");
+    const point = (e) => {
+      const r = lens.getBoundingClientRect();
+      lens.firstChild.style.transformOrigin =
+        ((e.clientX - r.left) / r.width) * 100 +
+        "% " +
+        ((e.clientY - r.top) / r.height) * 100 +
+        "%";
+    };
+    zoom.onclick = () => {
+      const active = lens.classList.toggle("enlarged");
+      zoom.setAttribute("aria-pressed", active);
+      zoom.textContent = active ? "Reduzir" : "Ampliar 2×";
+      if (!active) lens.firstChild.style.transformOrigin = "";
+    };
+    lens.onclick = (e) => {
+      point(e);
+      zoom.click();
+    };
+    lens.onpointermove = (e) => {
+      if (lens.classList.contains("enlarged")) point(e);
+    };
     $("#back").onclick = () => show(-1);
     $("#forward").onclick = () => show(1);
     $("#close").onclick = () => dialog.close();
@@ -196,7 +291,10 @@ function lightbox(items, initial, personal = false) {
   };
   let start;
   dialog.ontouchstart = (e) => {
-    start = e.touches.length === 1 ? e.touches[0] : null;
+    start =
+      e.touches.length === 1 && !dialog.querySelector(".enlarged")
+        ? e.touches[0]
+        : null;
   };
   dialog.ontouchend = (e) => {
     if (!start) return;

@@ -519,8 +519,8 @@
               ><input name="is_public" type="checkbox" /> Publicar na galeria
               pública (opcional)</label
             ><small class="upload-privacy-note"
-              >Por defeito, a fotografia fica privada. Marca esta opção apenas
-              quando quiseres publicá-la.</small
+              >Ao associar um piloto, autorizas a descarga do ficheiro no
+              portal. A publicação na galeria é independente.</small
             ><button class="admin-btn admin-btn-accent">
               Carregar fotografias →
             </button>
@@ -536,6 +536,20 @@
             placeholder="Filtrar lista…"
           />
           <div class="admin-list" id="media-list"></div>
+          <form id="delivery" hidden>
+            <h3>Entregar fotografia</h3>
+            <p id="delivery-title"></p>
+            <input name="id" type="hidden" />
+            <label
+              >Piloto com acesso ao ficheiro<select name="driver_id"></select
+            ></label>
+            <p>
+              Guardar substitui a associação anterior. Retirar o acesso mantém a
+              fotografia e a visibilidade na galeria.
+            </p>
+            <button class="admin-btn">Guardar associação</button>
+            <p id="delivery-status" role="status"></p>
+          </form>
           <form id="photo-edit" hidden>
             <h3>Editar fotografia da galeria</h3>
             <input type="hidden" name="id" /><label
@@ -550,6 +564,6 @@
         </article>
       </section>
     </main>
-    <script src="/js/admin.js?v=catalog28" defer></script>
+    <script src="/js/admin.js?v=delivery29" defer></script>
   </body>
 </html>

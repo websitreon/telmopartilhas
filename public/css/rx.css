@@ -1351,3 +1351,127 @@ output {
     grid-column: 1/-1;
   }
 }
+.speed-flash {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 18%;
+  pointer-events: none;
+  opacity: 0;
+  z-index: -1;
+  background: linear-gradient(
+    90deg,
+    transparent 30%,
+    #0fe5d51c 78%,
+    #e0fffc77 79%,
+    transparent 80%,
+    transparent 84%,
+    #ff94249e 85%,
+    transparent 86%
+  );
+}
+#play-slides {
+  font-size: 14px;
+  color: var(--a);
+}
+#play-slides[aria-pressed="true"] {
+  border-color: var(--a);
+  box-shadow: 0 0 0 4px #1cdbcd21;
+}
+.lens {
+  overflow: hidden;
+  cursor: zoom-in;
+  line-height: 0;
+  margin-bottom: 12px;
+}
+.lens.enlarged {
+  cursor: zoom-out;
+  touch-action: none;
+}
+.lens.enlarged img {
+  transform: scale(2);
+  touch-action: none;
+}
+#zoom[aria-pressed="true"] {
+  color: var(--a);
+}
+.driver-shot {
+  overflow: hidden;
+  background: var(--p);
+  border-radius: 8px;
+  min-width: 0;
+  border: 1px solid var(--line);
+}
+.driver-shot > div {
+  display: grid;
+  gap: 6px;
+  padding: 14px;
+  overflow-wrap: anywhere;
+}
+.driver-shot small {
+  color: var(--dim);
+  font-size: 12px;
+}
+.driver-shot .button {
+  margin-top: 8px;
+  padding: 12px 6px;
+}
+#my-images {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  align-items: start;
+}
+.driver-shot {
+  max-width: 560px;
+}
+#my-images + button {
+  margin-top: 16px;
+}
+#my-images + button[hidden] {
+  display: none;
+}
+@media (max-width: 550px) {
+  .slider .line,
+  .slider b {
+    display: none;
+  }
+  .slider {
+    font-size: 0;
+    letter-spacing: 0;
+  }
+  .strip {
+    flex-wrap: wrap;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .lens img {
+    transition: transform 0.28s ease;
+  }
+  .hero .intro {
+    animation: launch 0.7s ease-out both;
+  }
+  dialog[open] .lens,
+  .grid .photo {
+    animation: launch 0.32s ease-out both;
+  }
+  .grid .photo:nth-child(3n + 2) {
+    animation-delay: 0.06s;
+  }
+  .grid .photo:nth-child(3n) {
+    animation-delay: 0.12s;
+  }
+  @keyframes launch {
+    from {
+      opacity: 0;
+      transform: translateY(12px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+}
+@media (prefers-reduced-motion: no-preference) and (pointer: fine) {
+  #cover {
+    scale: 1.04;
+    transition: translate 0.5s ease-out;
+  }
+}

@@ -71,13 +71,56 @@
       $("#choose").onchange = graph;
       graph();
     } else plot.textContent = "";
-    $("#my-images").innerHTML =
-      (data.images || [])
-        .map(
-          (x) =>
-            `<a class="photo" href="/api/media/${encodeURIComponent(x.id)}" target="_blank" rel="noopener"><img loading="lazy" src="/api/media/${encodeURIComponent(x.id)}" alt="${esc(x.title || "Fotografia do piloto")}"></a>`,
-        )
-        .join("") || "<p>Sem fotografias associadas.</p>";
+    const wall = $("#my-images"),
+      items = [];
+    const more = document.createElement("button");
+    more.textContent = "Mostrar mais fotografias";
+    wall.after(more);
+    function addPhotos(batch) {
+      const offset = items.length;
+      items.push(...batch.images);
+      wall.insertAdjacentHTML(
+        "beforeend",
+        batch.images
+          .map((x, i) => {
+            const id = encodeURIComponent(x.id);
+            const title = esc(x.title || "Fotografia " + (offset + i + 1));
+            const type = x.content_type.split("/")[1].toUpperCase();
+            const size = x.size_bytes
+              ? " · " +
+                (x.size_bytes / 1048576).toLocaleString("pt-PT", {
+                  maximumFractionDigits: 2,
+                }) +
+                " MB"
+              : "";
+            return `<article class="driver-shot"><button class="photo" data-index="${offset + i}" aria-label="Ampliar ${title}"><img loading="lazy" src="${/^rx[0-9]$/.test(x.id) ? "/assets/rx/" + x.id[2] + "-s.webp" : "/api/media/" + id}" alt="${title}"></button><div><strong>${title}</strong><small>${type}${size}</small><a class="button primary" href="/api/driver/download/${id}" download>Descarregar ↓</a></div></article>`;
+          })
+          .join(""),
+      );
+      more.hidden = batch.next === null;
+      more.onclick = async () => {
+        more.disabled = true;
+        try {
+          addPhotos(await api("/api/driver/photos?offset=" + batch.next));
+        } catch {
+          more.textContent = "Tentar carregar novamente";
+        } finally {
+          more.disabled = false;
+        }
+      };
+    }
+    wall.replaceChildren();
+    addPhotos(data);
+    if (!items.length) wall.innerHTML = "<p>Sem fotografias associadas.</p>";
+    wall.onclick = (e) => {
+      const el = e.target.closest("button[data-index]");
+      if (el)
+        document.dispatchEvent(
+          new CustomEvent("pilot-view", {
+            detail: { items, index: Number(el.dataset.index) },
+          }),
+        );
+    };
     $("#personal-best").textContent = data.laps.length
       ? "Melhor volta nas últimas " +
         data.laps.length +

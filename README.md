@@ -155,3 +155,13 @@ O formulário no domínio oficial aceita a chave aleatória temporária. A prime
 - GET /api/admin/archive fornece as finais. GET /api/admin/media inclui o portefólio do site. POST /api/admin/portfolio recebe id, title e caption. A primeira edição cria tp_portfolio na D1. Os originais permanecem intactos. GET /api/public/gallery devolve também portfolio com os títulos e legendas guardados. Durante a manutenção, o painel usa o prefixo /admin/painel à frente das rotas da API.
 - Erros P01 indicam uma falha no processamento da palavra-passe e P02 uma falha de escrita na D1. Não enviar credenciais ao suporte. As contas anteriores continuam com o formato original. O formato v2 usa três operações PBKDF2 sequenciais para respeitar o limite por chamada.
 - tests/admin_catalog.py destina-se exclusivamente a uma cópia local descartável com identidade administrativa de teste, D1 e R2 vazios, pré-visualização em 127.0.0.1 e TEST_PREVIEW efémero. Nunca publicar a configuração de teste.
+
+### Entrega de fotografias a pilotos
+
+Em Administração → Fotografias, escolher o piloto ao carregar ficheiros ou usar Atribuir → Guardar associação numa fotografia existente. Alterar piloto permite substituir a associação ou retirar o acesso. Cada fotografia tem um destinatário de cada vez. A publicação na galeria é independente. Para entregas privadas, deixar a opção de publicação desmarcada. Retirar a associação não remove cópias já descarregadas.
+
+O piloto entra em /portal e usa Descarregar em As minhas fotografias ou na imagem ampliada. Os carregamentos entregam o ficheiro enviado para R2. As dez imagens incluídas no site entregam o WebP disponível. A primeira atribuição de uma destas imagens cria a tabela auxiliar tp_photo_driver em D1.
+
+- POST /api/admin/delivery recebe JSON com id e driver_id (string vazia para retirar), com sessão administrativa e origem do site.
+- GET /api/driver/photos?offset=0 devolve images e next (null no fim) para o piloto autenticado.
+- GET /api/driver/download/{id} entrega o ficheiro associado à conta. Sem sessão devolve 401 e sem associação devolve 404.
