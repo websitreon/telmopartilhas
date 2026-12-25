@@ -149,33 +149,9 @@ function carousel(cover) {
   const options = { passive: true, signal: gestures.signal };
   const hero = $(".hero");
   const play = $("#play-slides");
-  const motion = matchMedia(
-    "(prefers-reduced-motion: no-preference) and (pointer:fine)",
-  );
   const photo = $("#cover"),
-    viewer = $(".view-photo"),
-    finder = viewer.firstElementChild;
+    viewer = $(".view-photo");
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-  let tick;
-  viewer.onpointermove = (e) => {
-    if (!motion.matches || e.pointerType !== "mouse") return;
-    cancelAnimationFrame(tick);
-    tick = requestAnimationFrame(() => {
-      const box = viewer.getBoundingClientRect();
-      const x = e.clientX - box.left,
-        y = e.clientY - box.top;
-      finder.style.transform =
-        "translate3d(" + (x - 32) + "px," + (y - 32) + "px,0)";
-      viewer.classList.add("aiming");
-      photo.style.translate =
-        (0.5 - x / box.width) * 3 + "% " + (0.5 - y / box.height) * 3 + "%";
-    });
-  };
-  viewer.onpointerleave = () => {
-    cancelAnimationFrame(tick);
-    viewer.classList.remove("aiming");
-    photo.style.translate = "";
-  };
   let progress;
   function countdown() {
     progress?.cancel();
@@ -283,6 +259,27 @@ function carousel(cover) {
     if (el) {
       stop();
       show(Number(el.dataset.frame) - n);
+    }
+  };
+  $("#enter-track").onclick = async () => {
+    stop();
+    const button = $("#enter-track");
+    button.disabled = true;
+    try {
+      const { openTrack } = await import("./pista.js?v=37");
+      button.disabled = false;
+      button.focus({ preventScroll: true });
+      openTrack(
+        slides.map(([id, title]) => ({ src: img(id), title })),
+        n,
+        (index) => {
+          show(index - n);
+          $("#expand").click();
+        },
+      );
+    } catch {
+      button.disabled = false;
+      $("#expand").click();
     }
   };
   $("#expand").onclick = () => {

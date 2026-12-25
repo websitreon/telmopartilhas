@@ -1299,12 +1299,6 @@ output {
     }
   }
 }
-@media (prefers-reduced-motion: no-preference) and (pointer: fine) {
-  #cover {
-    scale: 1.04;
-    transition: translate 0.5s ease-out;
-  }
-}
 /* Calendário e finais */
 .year {
   color: var(--a);
@@ -2273,9 +2267,6 @@ nav a:hover:before {
   transform: rotate(-90deg);
   pointer-events: none;
 }
-.view-photo svg {
-  display: none;
-}
 .hero .heroInner {
   position: relative;
   pointer-events: none;
@@ -2320,27 +2311,11 @@ nav a:hover:before {
   }
 }
 @media (prefers-reduced-motion: no-preference) and (pointer: fine) {
-  .view-photo.aiming {
-    cursor: none;
-  }
-  .view-photo.aiming svg {
-    display: block;
-    position: absolute;
-    top: 0;
-    left: 0;
-    pointer-events: none;
-    filter: drop-shadow(0 1px 3px #000);
-  }
   .hero #next:hover {
     transform: translateX(3px);
   }
   .hero #prev:hover {
     transform: translateX(-3px);
-  }
-}
-@media (forced-colors: active) {
-  .view-photo.aiming {
-    cursor: zoom-in;
   }
 }
 /* Contacto */
