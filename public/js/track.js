@@ -1,37 +1,55 @@
 // Lousada 2025, interpretação aproximada da vista aérea do circuito renovado.
 // Referência geométrica: Auto News, artigo 73311. Sem imagens externas.
 // Volta normal, sem o desvio da Joker. Coordenadas locais, não telemetria.
+// Eixo da pista sobre a referência aérea de 1376 × 860, do pórtico de partida em diante.
 const knots = [
-  [855, 256],
-  [1190, 425],
-  [1470, 568],
-  [1590, 657],
-  [1620, 765],
-  [1560, 838],
-  [1400, 878],
-  [965, 885],
-  [470, 888],
-  [308, 851],
-  [228, 755],
-  [237, 628],
-  [292, 524],
-  [200, 429],
-  [267, 343],
-  [443, 298],
-  [558, 311],
-  [704, 429],
-  [823, 523],
-  [893, 615],
-  [1005, 666],
-  [1123, 657],
-  [1180, 614],
-  [1148, 561],
-  [994, 498],
-  [858, 405],
-  [764, 301],
-  [736, 254],
-  [775, 231],
+  [541, 149],
+  [625, 191],
+  [866, 311],
+  [1104, 429],
+  [1165, 479],
+  [1166, 563],
+  [1095, 618],
+  [967, 634],
+  [691, 635],
+  [346, 636],
+  [227, 617],
+  [165, 553],
+  [174, 466],
+  [215, 391],
+  [192, 351],
+  [138, 310],
+  [178, 249],
+  [264, 218],
+  [368, 212],
+  [436, 233],
+  [506, 304],
+  [590, 367],
+  [644, 440],
+  [713, 472],
+  [800, 468],
+  [844, 440],
+  [824, 411],
+  [754, 382],
+  [634, 307],
+  [556, 225],
+  [516, 186],
+  [508, 165],
 ];
+const photos = {};
+function prepare() {
+  for (const id of ["lousada-1912", 3, 6, 9, 0]) {
+    if (photos[id]) continue;
+    const img = new Image();
+    img.src =
+      "/assets/rx/" + id + ".webp" + (id === "lousada-1912" ? "?v=41" : "");
+    photos[id] = img;
+  }
+}
+function ready(id) {
+  const img = photos[id];
+  return img?.complete && img.naturalWidth ? img : null;
+}
 const clamp = (x) => Math.min(1, Math.max(0, x));
 const ease = (t) => t * t * (3 - 2 * t);
 const loop = (i, n) => ((i % n) + n) % n;
@@ -59,11 +77,13 @@ function build() {
                 4 * c[k] -
                 d[k] +
                 t * (3 * b[k] - a[k] - 3 * c[k] + d[k])));
-      const x = at(0) * 0.155,
-        y = at(1) * 0.233,
+      // Compensação aproximada da perspetiva da fotografia oblíqua.
+      const depth = 1 + (at(1) - 395) * 0.00057,
+        x = 135 + ((at(0) - 688) * 0.224) / depth,
+        y = 122 + ((at(1) - 395) * 0.335) / depth,
         prev = dense.at(-1);
       if (prev) length += Math.hypot(x - prev.x, y - prev.y);
-      dense.push({ x, y, s: length, dirt: i >= 7 && i < 17 });
+      dense.push({ x, y, s: length, dirt: i >= 8 && i < 20, landmark: i });
     }
   }
   let j = 0;
@@ -76,6 +96,7 @@ function build() {
       x: p.x + (q.x - p.x) * f,
       y: p.y + (q.y - p.y) * f,
       dirt: p.dirt,
+      landmark: p.landmark,
     });
   }
   length = route.length;
@@ -97,6 +118,46 @@ function build() {
 }
 function sample(i) {
   return route[loop(i, length)];
+}
+let skyline;
+function panorama(mountain, arch) {
+  if (skyline) return skyline;
+  skyline = document.createElement("canvas");
+  skyline.width = 4536;
+  skyline.height = 394;
+  const c = skyline.getContext("2d");
+  // Mistura dos planos ao longe e das casas à esquerda do pórtico.
+  for (let n = 0; n < 6; n++) {
+    c.save();
+    c.translate((n + (n % 2)) * 756, 0);
+    c.scale(n % 2 ? -1 : 1, 1);
+    c.drawImage(mountain, 110, 0, 756, 325, 0, 0, 756, 394);
+    c.restore();
+  }
+  const ridge = document.createElement("canvas");
+  ridge.width = 476;
+  ridge.height = 348;
+  const r = ridge.getContext("2d");
+  // O poste à esquerda fica fora da textura repetida.
+  r.drawImage(arch, 0, 277, 222, 348, 0, 0, 250, 348);
+  r.drawImage(arch, 268, 277, 208, 348, 250, 0, 226, 348);
+  r.globalCompositeOperation = "destination-out";
+  for (let col = 0; col < 476; col++) {
+    const edge = col < 250 ? 154 - col * 0.077 : 137 - (col - 250) * 0.16;
+    const fade = r.createLinearGradient(0, edge - 10, 0, edge + 18);
+    fade.addColorStop(0, "white");
+    fade.addColorStop(1, "transparent");
+    r.fillStyle = fade;
+    r.fillRect(col, 0, 1, 348);
+  }
+  for (let col = 0; col < 4536; col++) {
+    const angle = (col / 4536) * 2 * Math.PI;
+    const y = 207 + 41 * Math.sin(angle * 3) + 23 * Math.cos(angle * 2);
+    const u = col / 453.6 + 0.17 * Math.sin(angle * 4);
+    const sx = Math.min(475, Math.floor(476 * Math.abs((u % 2) - 1)));
+    c.drawImage(ridge, sx, 0, 1, 348, col, 394 - y, 1, y);
+  }
+  return skyline;
 }
 function track(ctx, w, h, travel) {
   if (!length) build();
@@ -131,55 +192,52 @@ function track(ctx, w, h, travel) {
     colors.forEach((c, j) => g.addColorStop(j / (colors.length - 1), c));
     return g;
   }
-  ctx.fillStyle = gradient(0, horizon, "#447baa", "#9fcceb", "#fff2cf");
+  const arch = ready("lousada-1912"),
+    mountain = ready(9);
+  ctx.fillStyle = gradient(0, horizon, "#599bd6", "#bad6e9");
   ctx.fillRect(0, 0, w, horizon + 1);
-  for (let row = 0; row < 3; row++) {
-    ctx.fillStyle = ["#7b9394", "#566f65", "#304b3b"][row];
-    ctx.beginPath();
-    ctx.moveTo(0, horizon);
-    for (let u = 0; u <= w + 5; u += 4) {
-      const theta = yaw + Math.atan((u - w * 0.5) / focus);
-      ctx.lineTo(
-        u,
-        horizon -
-          h *
-            (0.125 -
-              row * 0.033 +
-              0.03 * Math.sin(theta * 6 + row) +
-              0.012 * Math.cos(theta * 17) +
-              0.004 * Math.sin(theta * 189 + row) +
-              0.007 * Math.sin(theta * 79 + row) * Math.cos(theta * 127) +
-              0.005 * Math.sin(theta * 311)),
-      );
+  // Panorama em coordenadas angulares, com passagem contínua em ±π.
+  if (mountain && arch) {
+    const sky = panorama(mountain, arch);
+    const span = 2 * Math.PI * focus;
+    const pos = w / 2 - (yaw / (Math.PI * 2) + 0.5) * span;
+    const height = Math.min((span * sky.height) / sky.width, horizon * 0.93);
+    for (let n = -1; n <= 1; n++) {
+      const left = pos + n * span;
+      if (left > w || left + span < 0) continue;
+      ctx.drawImage(sky, left, horizon - height, span + 1, height + 1);
     }
-    ctx.lineTo(w, horizon + 1);
-    ctx.fill();
-  }
-  ctx.fillStyle = gradient(horizon, h, "#b8a575", "#8a853f", "#58552c");
-  ctx.fillRect(0, horizon, w, h);
-  // Casas ao fundo, em posições fixas no horizonte.
-  for (let m = 0; m < 180; m++) {
-    const angle = (m * 2 * Math.PI) / 180 - yaw;
-    if (Math.cos(angle) < 0.3) continue;
-    const u = w / 2 + Math.tan(angle) * focus;
-    if (u < 0 || u > w) continue;
-    const v = horizon - h * (0.012 + 0.027 * Math.sin(m * 1.72) ** 2);
-    const k = h * (0.006 + 0.008 * Math.cos(m * 6.8) ** 2);
-    ctx.fillStyle = m % 2 ? "#ddd4bd" : "#c6b59b";
-    ctx.fillRect(u, v, k * 1.8, k);
-    poly(
-      "#935946",
-      u - k * 0.12,
-      v,
-      u + k * 0.4,
-      v - k * 0.38,
-      u + k * 1.4,
-      v - k * 0.38,
-      u + 2 * k,
-      v,
+    ctx.fillStyle = gradient(
+      horizon - height,
+      horizon,
+      "#83b5dd",
+      "#a0c9e400",
+      "#fff3df26",
     );
-    ctx.fillStyle = "#504b46";
-    ctx.fillRect(u + k * 0.35, v + k * 0.2, k * 0.32, k * 0.46);
+    ctx.fillRect(0, 0, w, horizon);
+  }
+  ctx.fillStyle = gradient(horizon, h, "#8e864e", "#ada06b", "#63582e");
+  ctx.fillRect(0, horizon, w, h);
+  // Vedação perimetral no extremo oposto do circuito.
+  ctx.fillStyle = "#625f55";
+  ctx.fillRect(0, horizon - h * 0.008, w, h * 0.016);
+  ctx.fillStyle = "#c2baa7";
+  ctx.fillRect(0, horizon - h * 0.005, w, h * 0.01);
+  // Uma faixa vertical da fotografia entre dois postes projetados.
+  function wall(img, sx, sy, sw, sh, a, b, r, height) {
+    const [x0, y0] = project(a, r, height),
+      [x1, y1] = project(b, r, height);
+    if (
+      Math.max(x0, x1) < 0 ||
+      Math.min(x0, x1) > w ||
+      Math.abs(x1 - x0) < 0.01
+    )
+      return;
+    const bottom = Math.max(project(a, r)[1], project(b, r)[1]);
+    ctx.save();
+    ctx.transform(x1 - x0, y1 - y0, 0, bottom - Math.min(y0, y1), x0, y0);
+    ctx.drawImage(img, sx, sy, sw, sh, 0, 0, 1 + 0.65 / Math.abs(x1 - x0), 1);
+    ctx.restore();
   }
   function slice(n) {
     const a = sample(n),
@@ -197,6 +255,28 @@ function track(ctx, w, h, travel) {
     const k = focus / Math.max(0.25, s.z + r * s.nz);
     return [w * 0.5 + (s.side + s.nx * r) * k, horizon + (1.65 - up) * k];
   }
+  // Restantes troços visíveis do outro lado do miolo.
+  for (let m = i + 8; m < i + length - 8; m += 3) {
+    const a = slice(m),
+      b = slice(m + 3);
+    if (Math.min(a.z, b.z) < 10 || Math.abs(a.side) > (a.z * w) / focus + 10)
+      continue;
+    poly(
+      sample(m).dirt ? "#c79358" : "#5f5c58",
+      ...project(a, -6),
+      ...project(a, 6),
+      ...project(b, 6),
+      ...project(b, -6),
+    );
+    if (sample(m).landmark < 8 || sample(m).landmark > 19)
+      poly(
+        "#dfd8cc",
+        ...project(a, -7),
+        ...project(a, -7, 1),
+        ...project(b, -7, 1),
+        ...project(b, -7),
+      );
+  }
   let end = i + 2;
   while (end < i + 144 && slice(end + 1).z > slice(end).z) end++;
   for (let n = end; n > i; n--) {
@@ -213,25 +293,88 @@ function track(ctx, w, h, travel) {
         ...project(b, lo, low),
       );
     }
-    const tone = (idx * 47) % 5;
-    strip(-8, 8, dirt ? "#c79358" : "#7e7c68");
-    strip(
-      -6,
-      6,
-      dirt
-        ? "rgb(" + (206 + tone) + "," + (150 + tone) + ",82)"
-        : "rgb(" + (76 + tone) + "," + (76 + tone) + "," + (78 + tone) + ")",
-    );
+    const section = sample(n).landmark;
+    strip(-8, 8, dirt ? "#c7945c" : "#887c66");
+    strip(-6, 6, dirt ? "#c08445" : "#3e3c3b");
+    // Projetar o piso em bandas horizontais cada vez mais estreitas.
+    const texture = dirt ? ready(0) : arch;
+    if (texture && a.z < 65 && b.z > 0) {
+      const tl = project(a, -6),
+        tr = project(a, 6),
+        br = project(b, 6),
+        bl = project(b, -6);
+      if (tr[0] >= 0 && tl[0] < w && tl[1] < h) {
+        ctx.save();
+        ctx.beginPath();
+        for (const [u, v] of [tl, tr, br, bl]) ctx.lineTo(u, v);
+        ctx.closePath();
+        ctx.clip();
+        const left = Math.min(tl[0], bl[0]),
+          right = Math.max(tr[0], br[0]);
+        const top = Math.min(tl[1], tr[1]),
+          bottom = Math.max(bl[1], br[1]);
+        ctx.globalAlpha = dirt ? 0.52 : 0.29;
+        const row = Math.abs((idx % 12) - 6);
+        if (dirt)
+          ctx.drawImage(
+            texture,
+            0,
+            582 + row * 14,
+            305,
+            15,
+            left,
+            top,
+            right - left,
+            bottom - top + 1,
+          );
+        else
+          ctx.drawImage(
+            texture,
+            460,
+            1130 + row * 18,
+            1400,
+            19,
+            left,
+            top,
+            right - left,
+            bottom - top + 1,
+          );
+        ctx.restore();
+      }
+    }
+    if (section === 0 && idx % 10 < 2)
+      for (const r of [-4, 0, 4]) {
+        strip(r - 1, r - 0.93, "#fff9");
+        strip(r + 0.93, r + 1, "#fff9");
+        if (idx % 10 === 1) strip(r - 1, r + 1, "#ffffff2e");
+      }
     for (let side of [-1, 1]) {
       strip(side * 0.83, side * 1.35, "#20171032");
       strip(side * 2.35, side * 2.55, "#1c130e20");
       if (!dirt) strip(side * 5.36, side * 5.48, "#ede7d4");
-      strip(side * 5.52, side * 6.05, idx % 4 < 2 ? "#b93d2f" : "#eec04e");
+      if (side > 0 && section >= 3 && section < 29) {
+        strip(5.52, 6.21, idx % 4 < 2 ? "#ae3924" : "#498751");
+        strip(6.21, 6.32, "#e8c15c");
+      }
       const r = side * 7.7;
-      if (idx < 155 || idx > length - 20 || side < 0) {
+      if (section < 8 || section >= 29 || side < 0) {
+        if (side < 0 && a.z > 1 && b.z > 0) {
+          const stand =
+            section < 3 && idx > 31
+              ? ready(3)
+              : section >= 10 && section < 17
+                ? ready(6)
+                : null;
+          if (stand) {
+            const sx = Math.abs((idx % 80) - 40) * 17;
+            if (section < 3) wall(stand, 110 + sx, 4, 18, 415, a, b, -12, 10);
+            else wall(stand, 20 + sx, 18, 18, 315, a, b, -11, 6);
+          }
+        }
         strip(r, r, idx % 12 < 6 ? "#ddd7c8" : "#c6bfad", 0, 0.95);
         strip(r, r, "#665e56", 0, 0.12);
-        strip(r, r, "#343c4080", 0.95, 3.1);
+        if (side > 0 && section > 2 && section < 29) continue;
+        strip(r, r, "#343c4055", 0.95, 3.1);
         strip(r, r, "#222831", 3.04, 3.1);
         if (idx % 4 === 0 && a.z > 0) {
           const base = project(a, r, 0.95),
@@ -247,49 +390,72 @@ function track(ctx, w, h, travel) {
         if (a.z < 38)
           for (let j = 1; j <= 6; j++)
             strip(r, r, "#10192480", 0.95 + j * 0.3, 0.964 + j * 0.3);
-        if (side < 0 && idx < 128) {
-          strip(-10, -15, "#657787", 1, 5);
-          for (let j = 0; j < 5; j++)
-            strip(
-              -10 - j,
-              -10.65 - j,
-              ["#e2af6c", "#353742", "#cd5b3e", "#d1d1cb"][(idx * 3 + j) % 4],
-              1 + j * 0.8,
-              1.52 + j * 0.8,
-            );
+        if (section < 3 || section >= 29) {
+          strip(r, r, "#131922", 0.05, 0.86);
+          if (idx % 8 < 5) strip(r, r, "#0eb4aa", 0.06, 0.14);
+          if (a.z > 2 && a.z < 56 && idx % 6 < 3)
+            strip(r, r, "#f3efe0", 0.41, 0.48);
         }
       }
     }
     if (idx === 0 || idx === 1)
       for (let k = -6; k < 6; k++)
         strip(k, k + 1, (idx + k) % 2 ? "#181c22" : "#f9f8ef");
-    if ([0, 65, 136].includes(idx) && a.z > 1) {
+    if (
+      [0, 1, 2, 30].includes(section) &&
+      sample(n - 1).landmark !== section &&
+      a.z > 1
+    ) {
       const [cx, cy] = project(a, 0),
         k = focus / a.z;
       ctx.save();
       ctx.translate(cx, cy);
       ctx.scale(k, k);
-      ctx.strokeStyle = "#24262b";
-      ctx.lineWidth = 0.21;
-      ctx.beginPath();
-      ctx.moveTo(-7.6, 0);
-      ctx.lineTo(-7.6, -5);
-      ctx.quadraticCurveTo(0, -7.3, 7.6, -5);
-      ctx.lineTo(7.6, 0);
-      ctx.stroke();
-      ctx.fillStyle = "#101826";
-      ctx.fillRect(-6, -6.45, 12, 1.1);
-      ctx.fillStyle = "#1ad4bc";
-      ctx.fillRect(-6, -5.43, 12, 0.1);
-      ctx.textAlign = "center";
-      ctx.font = "900 .7px Arial";
-      ctx.fillStyle = "#fff";
-      ctx.fillText("EURO RX OF PORTUGAL", 0, -5.68);
-      ctx.fillStyle = "#b4221e";
-      ctx.font = "900 .95px Arial";
-      ctx.fillText("L O U S A D A", 0, -6.59);
+      for (const post of [-7.55, 7.55]) {
+        ctx.fillStyle = "#484a4b";
+        ctx.fillRect(post - 0.13, -5, 0.26, 5);
+        ctx.fillStyle = "#deded7";
+        ctx.fillRect(post - 0.12, -5, 0.09, 5);
+      }
+      if (arch) {
+        ctx.save();
+        ctx.scale(15.1 / 1215, 15.1 / 1215);
+        ctx.translate(-1131, -950);
+        ctx.beginPath();
+        ctx.moveTo(486, 472);
+        ctx.lineTo(559, 472);
+        ctx.quadraticCurveTo(1130, 325, 1702, 472);
+        ctx.lineTo(1779, 472);
+        ctx.lineTo(1779, 563);
+        ctx.lineTo(1702, 563);
+        ctx.quadraticCurveTo(1130, 420, 559, 563);
+        ctx.lineTo(486, 563);
+        ctx.closePath();
+        ctx.clip();
+        ctx.drawImage(arch, 0, 0);
+        ctx.restore();
+        if (section === 2)
+          ctx.drawImage(arch, 1643, 600, 108, 42, 6, -3.95, 1.56, 0.61);
+      }
+      if (section === 2) {
+        ctx.font = "900 .82px Arial";
+        ctx.fillStyle = "#bd1b15";
+        ctx.textAlign = "center";
+        for (let j = 0; j < 7; j++)
+          ctx.fillText("LOUSADA"[j], (j - 3) * 1.48, -6.8 + 0.046 * j * j);
+      }
       ctx.restore();
     }
+  }
+  if (p.dirt) {
+    ctx.fillStyle = gradient(
+      horizon - h * 0.15,
+      horizon + h * 0.18,
+      "#ffc18000",
+      "#ffca7855",
+      "#ffd58a00",
+    );
+    ctx.fillRect(0, 0, w, h);
   }
   const vignette = ctx.createRadialGradient(
     w / 2,
@@ -340,7 +506,7 @@ function track(ctx, w, h, travel) {
   ctx.fillStyle = "#08131dde";
   ctx.fillRect(0, 0, size, size * 0.92);
   ctx.scale(unit, unit);
-  ctx.translate(-6, -26);
+  ctx.translate(0, -11);
   ctx.beginPath();
   for (let j = 0; j < length; j += 2) ctx.lineTo(route[j].x, route[j].y);
   ctx.closePath();
@@ -349,7 +515,11 @@ function track(ctx, w, h, travel) {
   ctx.lineWidth = 4;
   ctx.stroke();
   ctx.beginPath();
-  ctx.arc(x, y, 10, 0, Math.PI * 2);
+  for (const node of route) if (node.dirt) ctx.lineTo(node.x, node.y);
+  ctx.strokeStyle = "#edb068";
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(x, y, 8, 0, Math.PI * 2);
   ctx.fillStyle = "#14efcd";
   ctx.fill();
   ctx.restore();
@@ -386,6 +556,7 @@ export function runTrack(photo, target) {
   if (!ctx) return arrive();
   const startRect = photo.getBoundingClientRect();
   const lousada = photo.closest(".hero").dataset.shot === "rx4";
+  prepare();
   const clock = performance.now();
   let frame, timer;
   function close() {
