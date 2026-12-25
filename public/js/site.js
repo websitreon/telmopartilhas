@@ -594,15 +594,54 @@ function standings({ session, standings: rows }) {
   );
 }
 async function timing() {
-  root.innerHTML =
-    '<div id="archive26"></div><section id="direto" class="block"><h2>Tempos em pista</h2><label>Sessão<select id="timingSession"></select></label><div id="timing"></div><p role="status" id="update"></p></section>';
+  const official = "https://www.kronoracing.com/online";
+  root.innerHTML = `<div id="archive26"></div>
+  <section id="direto" class="block" aria-labelledby="timing-title">
+    <div class="head"><h2 id="timing-title">Tempos <em>em pista</em></h2>
+    <a class="link" href="#archive26">Finais de 2026 ↑</a></div>
+    <div class="timing-sources">
+    <section class="krono-panel">
+      <div class="tag">Fonte externa</div>
+      <h3>Krono Racing</h3>
+      <p>Consulta o Live Timing em paralelo com os tempos da Telmo Partilhas. A prova e as atualizações dependem da Krono Racing.</p>
+      <div class="actions">
+      <button id="compare" class="primary" aria-expanded="false" aria-controls="external-clock">Ver em paralelo</button>
+      <a class="button outline" href="${official}" target="_blank" rel="noopener noreferrer">Abrir noutro separador ↗</a></div>
+      <small id="notice">Ao abrir, ligas-te à Krono Racing, que pode usar cookies. Se o painel não aparecer, abre o site noutro separador.</small>
+      <div id="external-clock" hidden></div>
+    </section>
+    <section class="local-clock"><div class="tag">Telmo Partilhas</div>
+    <label>Sessão local<select id="timingSession"><option value="">Em direto</option></select></label>
+    <div class="clock-state"><p role="status" id="update">A consultar os tempos…</p><button id="check-clock">Atualizar</button></div>
+    <div id="timing"></div></section>
+    </div></section>`;
+  const compare = $("#compare"),
+    panel = $("#external-clock");
+  compare.onclick = () => {
+    const opening = panel.hidden;
+    panel.hidden = !opening;
+    compare.setAttribute("aria-expanded", String(opening));
+    compare.textContent = opening ? "Fechar painel" : "Ver em paralelo";
+    $(".timing-sources").classList.toggle("parallel", opening);
+    panel.replaceChildren();
+    if (opening) {
+      const frame = document.createElement("iframe");
+      frame.title = "Krono Racing · Live Timing externo";
+      frame.referrerPolicy = "no-referrer";
+      frame.setAttribute("sandbox", "allow-scripts allow-same-origin");
+      frame.src = official;
+      panel.append(frame);
+      $("#direto").scrollIntoView();
+    }
+  };
   results($("#archive26"), normal, esc);
   const sel = $("#timingSession");
   let n = 0;
   async function refresh() {
     const ticket = ++n;
+    $("#check-clock").disabled = true;
     try {
-      if (!sel.options.length || !sel.value) {
+      if (!sel.value) {
         const { sessions } = await api("public/sessions");
         if (ticket !== n) return;
         sel.innerHTML = opts(
@@ -625,23 +664,35 @@ async function timing() {
           : "public/live",
       );
       if (ticket !== n) return;
+      const left = $("#timing .scroll")?.scrollLeft || 0;
       $("#timing").innerHTML = data.session
         ? standings(data)
-        : '<p>Sem sessão em direto. <a class="link" href="/calendario">Consultar calendário →</a></p>';
+        : '<p>Sem sessão local em direto. <a class="link" href="/calendario">Consultar calendário →</a></p>';
+      if ($("#timing .scroll")) $("#timing .scroll").scrollLeft = left;
       $("#update").textContent =
-        "Atualizado às " + new Date().toLocaleTimeString("pt-PT");
+        "Consulta local às " + new Date().toLocaleTimeString("pt-PT");
     } catch {
       if (ticket === n)
         $("#update").textContent =
-          "Sem ligação à cronometragem. A tentar novamente…";
+          "Sem ligação local. Os tempos podem estar desatualizados.";
+    } finally {
+      if (ticket === n) $("#check-clock").disabled = false;
     }
   }
-  sel.onchange = refresh;
+  sel.onchange = () => {
+    $("#timing").replaceChildren();
+    $("#update").textContent = "A consultar a sessão…";
+    refresh();
+  };
+  $("#check-clock").onclick = refresh;
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) refresh();
+  });
   await refresh();
   if (location.hash === "#direto" || location.search.includes("id="))
     $("#direto").scrollIntoView();
   setInterval(() => {
-    if (!document.hidden) refresh();
+    if (!document.hidden && !$("#check-clock").disabled) refresh();
   }, 10000);
 }
 async function start() {
@@ -826,6 +877,11 @@ for (const photo of archive)
 for (const [id, [name]] of Object.entries(tracks))
   sources.push([name, "/calendario#pista-" + id, "Pista 2027"]);
 indexResults(sources);
+sources.unshift([
+  "Krono Racing · Live Timing",
+  "/classificacoes#direto",
+  "Cronometragem",
+]);
 function suggest() {
   const match = sources
     .filter(([label, , group]) =>

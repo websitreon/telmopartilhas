@@ -2840,3 +2840,96 @@ footer {
   font-size: 14px;
   color: var(--a);
 }
+/* A transmissão externa e as passagens locais têm relógios independentes. */
+.timing-sources {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+.timing-sources section {
+  min-width: 0;
+}
+.krono-panel {
+  padding: clamp(16px, 2.4vw, 36px);
+  border: 1px solid #2d5255;
+  border-radius: 12px;
+  background: linear-gradient(112deg, #122b2d, #101519 80%);
+}
+.krono-panel h3 {
+  font-size: clamp(32px, 3vw, 54px);
+  margin: 15px 0;
+}
+.krono-panel p {
+  max-width: 66ch;
+  color: #d9e3e5;
+}
+.krono-panel .actions {
+  gap: 12px;
+}
+.krono-panel small {
+  margin-top: 16px;
+  max-width: 75ch;
+}
+#external-clock iframe {
+  display: block;
+  width: 100%;
+  height: clamp(490px, 75vh, 940px);
+  border: 0;
+  border-radius: 6px;
+  margin-top: 22px;
+  background: #fff;
+}
+#direto select {
+  width: 100%;
+  max-width: 100%;
+}
+.local-clock .tag,
+.krono-panel .tag {
+  color: var(--a);
+}
+.clock-state {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13px;
+  gap: 14px;
+}
+#check-clock {
+  padding: 8px 12px;
+}
+#check-clock:disabled {
+  opacity: 0.55;
+}
+#timing {
+  margin: 0;
+  min-width: 0;
+}
+@media (min-width: 1000px) {
+  .timing-sources.parallel {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .parallel .podium {
+    grid-template-columns: 1fr;
+  }
+  .parallel .podium > div {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px;
+    flex-wrap: wrap;
+  }
+  .parallel .podium b {
+    font-size: 24px;
+  }
+}
+@media (max-width: 620px) {
+  .krono-panel .actions > * {
+    width: 100%;
+    font-size: 13px;
+  }
+  #external-clock iframe {
+    height: 60vh;
+  }
+}

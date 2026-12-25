@@ -20,8 +20,20 @@ with sync_playwright() as p:
      expect(a.locator('output')).not_to_be_empty()
    if path=='classificacoes':
     expect(a.locator('#timing tbody tr')).to_have_count(2)
+    expect(a.locator('#external-clock iframe')).to_have_count(0)
+    remote='https://www.kronoracing.com/online'
+    # Teste isolado do painel. Não contactar o fornecedor em testes.
+    a.route(remote,lambda route:route.abort())
+    expect(a.locator('.krono-panel a')).to_have_attribute('href',remote)
+    a.click('#compare')
+    expect(a.locator('#external-clock iframe')).to_have_attribute('src',remote)
+    assert a.evaluate("document.documentElement.scrollWidth<=innerWidth"),width
+    a.click('#check-clock')
+    expect(a.locator('#check-clock')).to_be_enabled()
     a.select_option('#timingSession',index=1)
     expect(a.locator('#timing tbody tr').first).to_contain_text('0:40.050')
+    a.click('#compare')
+    expect(a.locator('#external-clock iframe')).to_have_count(0)
    if path=='pilotos':
     expect(a.locator('#list .panel')).to_have_count(2)
     a.select_option('#driver-source','2026')

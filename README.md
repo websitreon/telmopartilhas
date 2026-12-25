@@ -106,6 +106,10 @@ Em Windows PowerShell, copia .dev.vars.example para .dev.vars manualmente.
 
 ## Cronometragem
 
+Em /classificacoes#direto, «Ver em paralelo» abre o Live Timing externo da Krono Racing junto à tabela local. Apenas esta ação carrega o painel de terceiros, que pode usar cookies. Fechar o painel remove a página externa. Se o fornecedor impedir a apresentação incorporada, usa «Abrir noutro separador».
+
+A consulta local é independente e atualiza de 10 em 10 segundos com o separador visível. O painel não importa voltas nem associa sessões. Para sincronizar é necessária uma fonte autorizada com formato documentado e identificação de provas, sessões, pilotos e correções. Validar numa sessão de teste antes de ativar a importação.
+
 Endpoint: POST /api/timing/pass.
 Cabeçalho obrigatório: Authorization: Bearer <TIMING_INGEST_TOKEN>.
 O payload JSON contém pass_id, session_id, transponder_code e passed_at.
