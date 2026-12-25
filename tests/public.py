@@ -25,6 +25,13 @@ with sync_playwright() as p:
    if path=='galeria':expect(a.locator('.photo')).to_have_count(10)
    if path=='':
     expect(a.locator('.tile')).to_have_count(3)
+    a.locator('[data-frame="2"]').click()
+    expect(a.locator('#slide')).to_have_text('03')
+    expect(a.locator('#contacto .networks a')).to_have_count(2)
+    expect(a.locator('.exit-preview')).to_have_count(0)
+    a.locator('.to-top').click()
+    a.wait_for_function('window.scrollY===0')
+    a.locator('[data-frame="0"]').click()
     tile=a.locator('.tile').first
     tile.locator('[data-proof]').nth(1).click()
     expect(tile.locator('.print img')).to_have_attribute('src','/assets/rx/9-s.webp')

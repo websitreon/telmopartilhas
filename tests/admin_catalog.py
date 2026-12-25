@@ -115,3 +115,12 @@ with sync_playwright() as pw:
  for link in saved:assert a.evaluate('async path => (await fetch(path)).status',link)==404
  print('Downloads e isolamento OK')
  assert not errors,errors
+ a.goto(u)
+ expect(a.locator('footer .legal .exit-preview')).to_have_count(1)
+ for width in [1440,1152,1001,851,768,621,510,390,320]:
+  a.set_viewport_size({'width':width,'height':920})
+  assert a.evaluate("document.documentElement.scrollWidth<=innerWidth"),width
+  expect(a.locator('.exit-preview button')).to_be_visible()
+ a.click('.exit-preview button')
+ expect(a.locator('input[name=password]')).to_be_visible()
+ print('Saída da pré-visualização OK')

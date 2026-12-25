@@ -38,6 +38,7 @@
     ]);
     $("#portal-login").classList.add("hidden");
     $("#portal-dashboard").classList.remove("hidden");
+    $("#portal-dashboard").hidden = false;
     $("#driver-name").textContent = me.driver.name;
     $("#driver-meta").textContent = [
       me.driver.car_number ? `Nº ${me.driver.car_number}` : "",
@@ -188,5 +189,6 @@
   document
     .querySelectorAll("[data-year]")
     .forEach((x) => (x.textContent = new Date().getFullYear()));
+  $("#driver-login").hidden = false;
   showDashboard().catch(() => {});
 })();

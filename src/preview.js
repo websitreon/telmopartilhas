@@ -113,10 +113,10 @@ export async function preview(req, env, url, route) {
       result.headers.get("content-type")?.includes("text/html")
     ) {
       result = new HTMLRewriter()
-        .on("footer", {
+        .on("footer .legal", {
           element(el) {
-            el.before(
-              '<form method="post" action="/sair" style="margin:20px auto;text-align:center;display:block"><button type="submit">Sair da pré-visualização</button></form>',
+            el.append(
+              '<form method="post" action="/sair" class="exit-preview"><button type="submit">Sair da pré-visualização</button></form>',
               { html: true },
             );
           },

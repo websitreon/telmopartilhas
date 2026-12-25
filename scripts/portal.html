@@ -3,7 +3,7 @@
     <div class="eyebrow">ACESSO RESERVADO</div>
     <h2>ENTRAR NO <em>PADDOCK.</em></h2>
     <p>As credenciais são fornecidas pela administração do site.</p>
-    <form id="driver-login">
+    <form id="driver-login" method="post" hidden>
       <label
         >Email<input
           name="email"
@@ -23,7 +23,7 @@
       <p class="form-status" id="login-status" role="status"></p>
     </form>
   </div>
-  <div id="portal-dashboard" class="portal-dashboard hidden">
+  <div hidden id="portal-dashboard" class="portal-dashboard hidden">
     <div class="portal-welcome">
       <div>
         <p class="eyebrow">BEM-VINDO AO TEU PADDOCK</p>
@@ -50,7 +50,7 @@
     <div id="driver-laps" class="scroll"></div>
     <h2>As minhas fotografias</h2>
     <div class="grid" id="my-images"></div>
-    <form id="change-password" class="change-password">
+    <form method="post" id="change-password" class="change-password">
       <h3>ALTERAR PALAVRA-PASSE</h3>
       <div class="form-row">
         <input
