@@ -156,7 +156,7 @@ for (const [key, name] of Object.entries(pages)) {
 <meta property="og:type" content="website"><meta name="theme-color" content="#0a0c0e">
 <link rel="icon" href="/assets/icon.png"><link rel="preload" href="/assets/display.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/css/rx.css?v=capa40">
-${key === "index" ? '<link rel="preload" as="image" href="/assets/rx/lousada-1912.webp?v=41"><link rel="stylesheet" href="/css/pista.css?v=41">' : ""}
+${key === "index" ? '<link rel="preload" as="image" href="/assets/rx/lousada-1912.webp?v=41"><link rel="stylesheet" href="/css/pista.css?v=42">' : ""}
 ${["404", "portal"].includes(key) ? '<meta name="robots" content="noindex">' : ""}
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"Telmo Partilhas","url":"https://telmopartilhas.pt/"}</script>
 </head><body id="inicio" data-page="${key}">
@@ -180,7 +180,7 @@ ${["404", "portal"].includes(key) ? '<meta name="robots" content="noindex">' : "
         ? `<section class="hero" data-shot="rx4" aria-label="Fotografia em destaque">
 <div class="camera"><div class="scene">
 <img fetchpriority="high" class="exposure" id="cover" src="/assets/rx/lousada-1912.webp?v=41" alt="Euro RX de Portugal">
-<div class="headline"><h1><span>Rallycross</span> <em>sem filtros.</em></h1></div>
+<div class="headline"><h1><span>Rallycross</span></h1></div>
 <div class="grid-cars" aria-hidden="true"></div></div></div>
 <button type="button" class="view-photo" aria-label="Abrir fotografia em destaque"></button>
 <div class="wrap heroInner"><div class="intro">
@@ -191,6 +191,6 @@ ${["404", "portal"].includes(key) ? '<meta name="robots" content="noindex">' : "
     }
 <div id="content" class="wrap">${copy[key] || '<p role="status">A carregar…</p>'}</div></main>
 ${footer}
-<script type="module" src="/js/site.js?v=capa41"></script>${key === "portal" ? '<script defer src="/js/portal.js?v=capa40"></script>' : ""}</body></html>`,
+<script type="module" src="/js/site.js?v=capa42"></script>${key === "portal" ? '<script defer src="/js/portal.js?v=capa40"></script>' : ""}</body></html>`,
   );
 }

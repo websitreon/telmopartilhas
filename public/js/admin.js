@@ -515,19 +515,18 @@
         ? base + "/assets/rx/" + id[2] + ".webp"
         : base + "/api/media/" + encodeURIComponent(id)) +
       '")';
-    $("#mini strong").textContent = data.first + "\n" + data.second;
+    $("#mini strong").textContent = data.first;
     $("#mini p").textContent = data.intro;
   }
   async function setupCover() {
     if (!draft) {
       draft = (await api("/api/public/home")).cover || {
         first: "Rallycross",
-        second: "Sem filtros.",
         intro:
           "Da partida à bandeira de xadrez, pela objetiva de Telmo Partilhas.",
         images: ["rx4"],
       };
-      for (const key of ["first", "second", "intro"])
+      for (const key of ["first", "intro"])
         form.elements[key].value = draft[key];
     }
     const items = [

@@ -56,38 +56,17 @@
   place-items: center;
   bottom: auto;
   top: var(--axis);
-  translate: 0 -93%;
+  translate: 0 -89%;
   text-align: center;
 }
 .headline h1 {
-  font-size: min(16.6cqw, 22cqh);
+  font-size: min(18.5cqw, 28cqh);
   line-height: 1;
   letter-spacing: -0.025em;
   margin: 0;
   color: white;
   text-shadow: 0 6px 32px #0006;
   white-space: nowrap;
-}
-.headline em {
-  display: block;
-  position: absolute;
-  bottom: 102%;
-  left: 0;
-  right: 0;
-  font: 800 clamp(12px, 1.15vw, 18px) Arial;
-  letter-spacing: 0.35em;
-  color: white;
-  text-shadow: 0 2px 6px #000;
-}
-.headline em:before,
-.headline em:after {
-  content: "";
-  display: inline-block;
-  width: 2em;
-  height: 2px;
-  vertical-align: middle;
-  background: var(--a);
-  margin: 0 1.2em;
 }
 .grid-cars {
   display: none;
@@ -195,12 +174,8 @@
   .headline h1 {
     font-size: 18cqw;
   }
-  .headline em {
-    font-size: 10px;
-    bottom: 115%;
-  }
   .headline {
-    translate: 0 -125%;
+    translate: 0 -115%;
   }
 }
 @container (aspect-ratio < 1.55) {
@@ -208,7 +183,7 @@
     display: none;
   }
   .headline {
-    translate: 0 -118%;
+    translate: 0 -115%;
   }
 }
 @container (height < 650px) {
@@ -219,23 +194,56 @@
     padding: 9px 12px;
     min-height: 38px;
   }
-  .headline em {
-    font-size: 10px;
-  }
 }
 @container (aspect-ratio > 2.7) {
   .headline h1 {
-    font-size: 16cqh;
-  }
-  .headline em {
-    display: none;
+    font-size: 22cqh;
   }
 }
 @media (prefers-reduced-motion: no-preference) {
   .headline {
-    transition: transform 0.32s ease-out;
+    transition: transform 0.22s ease-out;
   }
 }
 dialog .actions button[hidden] {
   display: none;
+}
+
+/* O relevo acompanha a perspetiva do título, por trás dos carros. */
+.headline h1 {
+  position: relative;
+  color: #ecf5f4;
+  text-shadow: 0 .006em #9ab5b8, 0 .012em #79a4a8,
+    0 .019em #36757b, 0 .026em #155059, 0 .033em #103940,
+    0 .04em #09242a, 0 .048em #052027, 0 .08em .12em #0009;
+}
+@supports (background-clip: text) {
+  .headline h1:after {
+    content: attr(data-title);
+    position: absolute;
+    inset: 0;
+    color: transparent;
+    text-shadow: none;
+    background: linear-gradient(110deg, transparent 34%, #fff9 50%, transparent 66%) var(--shine,50%) 0 / 220% 100%,
+      linear-gradient(175deg, #fff 34%, #edf5f5 63%, #adc8ce 93%);
+    background-clip: text;
+    transition: background-position .25s ease-out;
+  }
+}
+.hero .intro .primary {
+  box-shadow: 0 4px 24px #00d9c029;
+}
+.hero .intro .outline {
+  background: #070e12a6;
+}
+.hero .intro .outline:hover { background: #163d40; }
+@media (prefers-reduced-motion: no-preference) {
+  .headline h1 { animation: grid-rise .85s cubic-bezier(.2,.72,.24,1) both; }
+  @keyframes grid-rise {
+    from { transform: translateY(36%) scale(.91) rotateX(23deg); opacity: 0; }
+    to { transform: none; opacity: 1; }
+  }
+}
+@media (forced-colors: active) {
+  .headline h1:after { display: none; }
 }

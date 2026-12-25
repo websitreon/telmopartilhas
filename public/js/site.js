@@ -160,7 +160,6 @@ function setCover(cover) {
   if (id !== "rx4") photo.src = img(id);
   if (cover) {
     $(".headline h1 span").textContent = cover.first;
-    $(".headline h1 em").textContent = cover.second;
     $(".intro p").textContent = cover.intro;
   }
   $(".view-photo").onclick = () =>
@@ -427,7 +426,7 @@ function agenda(events) {
   );
 }
 async function home() {
-  import("./pista.js?v=40")
+  import("./pista.js?v=42")
     .then(({ drive }) => drive($(".hero")))
     .catch(() => {});
   setCover();

@@ -301,9 +301,9 @@ async function adminApi(request, env, url) {
   if(path==='/api/admin/cover' && request.method==='POST'){
     if(request.headers.get('Origin')!==url.origin || !request.headers.get('Content-Type')?.startsWith('application/json'))return json({ok:false,error:'Pedido inválido.'},403);
     const input=await bodyJson(request);
-    const first=text(input.first,13),second=text(input.second,13),intro=text(input.intro,111);
+    const first=text(input.first,13),intro=text(input.intro,111);
     const images=[input.image0];
-    if(!first||!second||!intro||first.length>12||second.length>12||intro.length>110||!input.image0)
+    if(!first||!intro||first.length>12||intro.length>110||!input.image0)
       return json({ok:false,error:'Revê o texto e escolhe uma fotografia de capa.'},400);
     const captions=[];
     for(const id of images){
@@ -312,7 +312,7 @@ async function adminApi(request, env, url) {
       if(!item)return json({ok:false,error:'Escolhe apenas fotografias públicas.'},400);
       captions.push(item.title||'Telmo Partilhas')
     }
-    const content=JSON.stringify({first,second,intro,images,captions});
+    const content=JSON.stringify({first,intro,images,captions});
     await env.DB.prepare('CREATE TABLE IF NOT EXISTS tp_home_cover (id INTEGER PRIMARY KEY CHECK(id=1), content TEXT NOT NULL)').run();
     await env.DB.batch([
       env.DB.prepare('INSERT INTO tp_home_cover(id,content) VALUES (1,?) ON CONFLICT(id) DO UPDATE SET content=excluded.content').bind(content),
