@@ -101,6 +101,46 @@ const status = (x) =>
     finished: "Terminada",
   })[x] || "—";
 let slideClock;
+// A pré-visualização e a ampliação seguem a mesma ordem que a tira de imagens.
+for (const tile of document.querySelectorAll(".tile[data-album]")) {
+  const buttons = Array.from(tile.querySelectorAll("[data-proof]"));
+  const images = buttons.map((b) =>
+    archive.find((x) => x.id === b.dataset.proof),
+  );
+  const print = tile.querySelector(".print");
+  let selected = 0;
+  const choose = (i) => {
+    if (i === selected) return;
+    buttons[selected].setAttribute("aria-pressed", "false");
+    selected = i;
+    buttons[i].setAttribute("aria-pressed", "true");
+    print.querySelector("img").src = images[i].thumb;
+    if (matchMedia("(prefers-reduced-motion:no-preference)").matches)
+      print
+        .querySelector("img")
+        .animate([{ opacity: 0.6 }, { opacity: 1 }], { duration: 280 });
+  };
+  buttons.forEach((button, i) => {
+    button.onclick = () => choose(i);
+    button.onkeydown = (e) => {
+      if (!["ArrowLeft", "ArrowRight"].includes(e.key)) return;
+      e.preventDefault();
+      choose(
+        (i + (e.key === "ArrowLeft" ? -1 : 1) + buttons.length) %
+          buttons.length,
+      );
+      buttons[selected].focus();
+    };
+  });
+  print.onclick = () =>
+    lightbox(
+      images.map((x) => ({
+        ...x,
+        saved: sessionStorage["fav." + x.id] === "1",
+      })),
+      selected,
+    );
+}
 function carousel(cover) {
   const hero = $(".hero");
   const play = $("#play-slides");
@@ -122,14 +162,12 @@ function carousel(cover) {
     slideClock = null;
     play.setAttribute("aria-label", "Reproduzir destaques");
     play.setAttribute("aria-pressed", "false");
-    play.textContent = "▶︎";
   };
   stop();
   play.onclick = () => {
     if (slideClock) return stop();
     play.setAttribute("aria-label", "Pausar destaques");
     play.setAttribute("aria-pressed", "true");
-    play.textContent = "Ⅱ";
     show(1);
     slideClock = setInterval(() => {
       if (

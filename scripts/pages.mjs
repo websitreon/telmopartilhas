@@ -1,3 +1,4 @@
+import { portfolio } from "../public/js/photos.js";
 import { readFileSync, writeFileSync } from "node:fs";
 const pages = {
   index: "Início",
@@ -37,15 +38,16 @@ const stories = [
   ],
 ];
 const copy = {
-  index: `<section class="block"><div class="head"><h2>Galerias <em>em destaque</em></h2><a class="link" href="/galeria">Toda a galeria →</a></div><div class="cards">${[
-    ["terra", 7, "Terra no ar"],
-    ["lousada", 4, "Lousada"],
-    ["limite", 8, "No limite"],
-  ]
-    .map(
-      ([id, n, title], i) =>
-        `<a class="tile" href="/galeria?album=${id}"><img loading="lazy" src="/assets/rx/${n}-s.webp" alt=""><span class="label">Série 0${i + 1}</span><h3>${title}</h3><span class="open">→</span><small>${i === 1 ? 4 : 3} fotografias</small></a>`,
-    )
+  index: `<section class="block feature"><div class="head"><h2>Galerias <em>em destaque</em></h2><a class="link" href="/galeria">Ver tudo →</a></div><div class="albums">${portfolio.albums
+    .map(({ id, name }, i) => {
+      const photos = portfolio.photos.filter((x) => x.album_id === id);
+      const first = ["rx7", "rx4", "rx8"][i];
+      photos.sort((a, b) => Number(b.id === first) - Number(a.id === first));
+      return `<article class="tile" data-album="${id}">
+ <button class="print" aria-label="Ampliar fotografia de ${name}"><img loading="lazy" src="${photos[0].thumb}" alt=""><span class="serial">Série 0${i + 1}</span><svg aria-hidden="true" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg></button>
+ <div class="proofs" role="group" aria-label="Pré-visualizar · ${name}">${photos.map((item, k) => `<button data-proof="${item.id}" aria-pressed="${k === 0}" aria-label="Ver fotografia ${k + 1} de ${photos.length}"><img loading="lazy" src="${item.thumb}" alt=""></button>`).join("")}</div>
+ <a href="/galeria?album=${id}"><div><h3>${name}</h3><small>${photos.length} fotografias</small></div><svg aria-hidden="true" width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 19 19 5M5 5h14v14"/></svg></a></article>`;
+    })
     .join(
       "",
     )}</div></section><div id="agenda"></div><section class="block spread"><img loading="lazy" src="/assets/rx/3.webp" alt="Carro azul a levantar terra diante das bancadas de Lousada"><div><div class="tag">Atrás da objetiva</div><h2>Sou o Telmo.</h2><p>Fotografo automobilismo em Portugal, com especial atenção ao Campeonato Nacional de Rallycross. Gosto de apanhar o instante em que as quatro rodas saem do chão e a reação da bancada quando os carros voltam a tocar na pista.</p><a class="link" href="/reportagens">Ver reportagens →</a></div></section>${contact}`,
@@ -118,7 +120,7 @@ for (const [key, name] of Object.entries(pages)) {
 <link rel="canonical" href="${url}"><meta property="og:url" content="${url}"><meta property="og:locale" content="pt_PT"><meta property="og:title" content="${title}"><meta property="og:image" content="https://telmopartilhas.pt/assets/rx/8.webp">
 <meta property="og:type" content="website"><meta name="theme-color" content="#0a0c0e">
 <link rel="icon" href="/assets/icon.png"><link rel="preload" href="/assets/display.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/css/rx.css?v=grid30">
+<link rel="stylesheet" href="/css/rx.css?v=focus31">
 ${key === "index" ? '<link rel="preload" as="image" href="/assets/rx/8.webp">' : ""}
 ${["404", "portal"].includes(key) ? '<meta name="robots" content="noindex">' : ""}
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"Telmo Partilhas","url":"https://telmopartilhas.pt/"}</script>
@@ -140,16 +142,16 @@ ${["404", "portal"].includes(key) ? '<meta name="robots" content="noindex">' : "
 <button id="menu" aria-label="Menu" aria-expanded="false">☰</button></div></div></header><dialog id="searchBox" aria-label="Pesquisa"><div class="head"><h2>Pesquisar</h2><button id="dismiss" aria-label="Fechar pesquisa">×</button></div><form action="/galeria"><input type="search" name="q" aria-label="Texto a pesquisar" placeholder="Fotografia, piloto, prova ou página" autofocus><button class="primary">Pesquisar na galeria →</button></form><div id="matches"></div></dialog>
 <main id="main">${
       key === "index"
-        ? `<section class="hero"><div aria-hidden="true" class="speed-flash"></div><img fetchpriority="high" id="cover" src="/assets/rx/8.webp" alt="Automóvel número 104 em pista à noite">
+        ? `<section class="hero" aria-label="Destaques"><div class="grain" aria-hidden="true"></div><div aria-hidden="true" class="speed-flash"></div><img fetchpriority="high" id="cover" src="/assets/rx/8.webp" alt="Automóvel número 104 em pista à noite">
 <div class="wrap heroInner"><div class="intro"><div class="tag" id="strap">Fotografia de automobilismo</div>
 <h1><span>Rallycross</span><br><em>sem filtros.</em></h1>
 <p>Da partida à bandeira de xadrez, pela objetiva de Telmo Partilhas.</p>
-<div class="actions"><a class="button primary" href="/galeria">Explorar galeria <span>→</span></a><a class="button outline" href="/classificacoes#direto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18"><circle cx="12" cy="14" r="8"/><path d="M9 2h6m-3 0v4m0 8 4-4m2-2 2-2"/></svg>Tempos em pista</a></div></div>
-<div class="strip"><div class="slider"><button id="prev" aria-label="Anterior">←</button><button id="play-slides" aria-label="Reproduzir destaques">▶︎</button><button id="next" aria-label="Seguinte">→</button><b id="slide">01</b><div class="line"></div>03</div><div class="frames"><span id="caption" aria-live="polite">Sob os holofotes</span>${[8, 0, 4].map((n, i) => `<button data-frame="${i}" aria-label="Mostrar fotografia ${i + 1}"><img alt="" src="/assets/rx/${n}-s.webp"></button>`).join("")}<button id="expand" aria-label="Ampliar fotografia"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg></button></div></div></div></section>`
+<div class="actions"><a class="button primary" href="/galeria"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 7h5l2-3h6l2 3h5v13H2Z"/><circle cx="12" cy="13" r="4"/></svg>Explorar galeria</a><a class="button outline" href="/classificacoes#direto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18"><circle cx="12" cy="14" r="8"/><path d="M9 2h6m-3 0v4m0 8 4-4m2-2 2-2"/></svg>Tempos em pista</a></div></div>
+<div class="strip"><div class="slider"><button id="prev" aria-label="Anterior"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 10H3m6-6-6 6 6 6"/></svg></button><button id="play-slides" aria-label="Reproduzir destaques"></button><button id="next" aria-label="Seguinte"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10h14m-6-6 6 6-6 6"/></svg></button><b id="slide">01</b><div class="line"></div><span class="total">03</span></div><div class="frames"><span id="caption" aria-live="polite">Sob os holofotes</span>${[8, 0, 4].map((n, i) => `<button data-frame="${i}" aria-label="Mostrar fotografia ${i + 1}"><img alt="" src="/assets/rx/${n}-s.webp"></button>`).join("")}<button id="expand" aria-label="Ampliar fotografia"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg></button></div></div></div></section>`
         : `<div class="top" style="--art:url(/assets/rx/${{ galeria: 7, servicos: 3, pilotos: 6, reportagens: 9, calendario: 4, classificacoes: 8, portal: 5 }[key] ?? 2}.webp)"><div class="wrap"><div class="tag"><a href="/">Início</a> / Telmo Partilhas</div><h1>${name}</h1></div></div>`
     }
 <div id="content" class="wrap">${copy[key] || '<p role="status">A carregar…</p>'}</div></main>
 <footer><div class="wrap"><img src="/assets/mark.png" alt="" width="50"><b>© Telmo Partilhas · ${new Date().getFullYear()}</b>${social}<a href="/servicos#contacto">Contacto</a><a href="/privacidade">Privacidade</a><a href="/cookies">Cookies</a><a href="/termos">Termos</a><a href="/admin/">Administração →</a></div></footer>
-<script type="module" src="/js/site.js?v=grid30"></script>${key === "portal" ? '<script defer src="/js/portal.js?v=delivery29"></script>' : ""}</body></html>`,
+<script type="module" src="/js/site.js?v=focus31"></script>${key === "portal" ? '<script defer src="/js/portal.js?v=delivery29"></script>' : ""}</body></html>`,
   );
 }

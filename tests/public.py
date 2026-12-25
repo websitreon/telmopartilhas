@@ -25,6 +25,14 @@ with sync_playwright() as p:
    if path=='galeria':expect(a.locator('.photo')).to_have_count(10)
    if path=='':
     expect(a.locator('.tile')).to_have_count(3)
+    tile=a.locator('.tile').first
+    tile.locator('[data-proof]').nth(1).click()
+    expect(tile.locator('.print img')).to_have_attribute('src','/assets/rx/9-s.webp')
+    tile.locator('.print').click()
+    expect(a.locator('dialog[open] img')).to_have_attribute('src','/assets/rx/9.webp')
+    a.click('#close')
+    tile.locator('[data-proof]').nth(1).press('ArrowLeft')
+    expect(tile.locator('.print img')).to_have_attribute('src','/assets/rx/7-s.webp')
     a.click('#find')
     a.fill('#searchBox input','104')
     expect(a.locator('#matches')).to_contain_text('Sousa')
