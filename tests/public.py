@@ -80,6 +80,18 @@ with sync_playwright() as p:
      a.emulate_media(reduced_motion='reduce')
      expect(a.locator('.headline')).to_have_css('transform','none')
      a.emulate_media(reduced_motion='no-preference')
+    if width in (390,1440,320):
+     if width==320:a.emulate_media(reduced_motion='reduce')
+     if width==390:a.tap('#enter-grid')
+     else:a.click('#enter-grid')
+     if width!=320:
+      expect(a.locator('.track-run[open] canvas')).to_be_visible()
+      if width==390:a.tap('.skip-run')
+     expect(a.locator('#content')).to_be_focused(timeout=6000)
+     expect(a.locator('.track-run')).to_have_count(0)
+     assert abs(a.locator('#content').bounding_box()['y'])<2
+     a.emulate_media(reduced_motion='no-preference')
+     a.evaluate("window.scrollTo({top:0,behavior:'instant'})")
     expect(a.locator('#contacto .networks a')).to_have_count(2)
     expect(a.locator('.exit-preview')).to_have_count(0)
     a.locator('.to-top').click()

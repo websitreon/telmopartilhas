@@ -213,9 +213,15 @@ dialog .actions button[hidden] {
 .headline h1 {
   position: relative;
   color: #ecf5f4;
-  text-shadow: 0 .006em #9ab5b8, 0 .012em #79a4a8,
-    0 .019em #36757b, 0 .026em #155059, 0 .033em #103940,
-    0 .04em #09242a, 0 .048em #052027, 0 .08em .12em #0009;
+  text-shadow:
+    0 0.006em #9ab5b8,
+    0 0.012em #79a4a8,
+    0 0.019em #36757b,
+    0 0.026em #155059,
+    0 0.033em #103940,
+    0 0.04em #09242a,
+    0 0.048em #052027,
+    0 0.08em 0.12em #0009;
 }
 @supports (background-clip: text) {
   .headline h1:after {
@@ -224,10 +230,12 @@ dialog .actions button[hidden] {
     inset: 0;
     color: transparent;
     text-shadow: none;
-    background: linear-gradient(110deg, transparent 34%, #fff9 50%, transparent 66%) var(--shine,50%) 0 / 220% 100%,
+    background:
+      linear-gradient(110deg, transparent 34%, #fff9 50%, transparent 66%)
+        var(--shine, 50%) 0 / 220% 100%,
       linear-gradient(175deg, #fff 34%, #edf5f5 63%, #adc8ce 93%);
     background-clip: text;
-    transition: background-position .25s ease-out;
+    transition: background-position 0.25s ease-out;
   }
 }
 .hero .intro .primary {
@@ -236,14 +244,129 @@ dialog .actions button[hidden] {
 .hero .intro .outline {
   background: #070e12a6;
 }
-.hero .intro .outline:hover { background: #163d40; }
+.hero .intro .outline:hover {
+  background: #163d40;
+}
 @media (prefers-reduced-motion: no-preference) {
-  .headline h1 { animation: grid-rise .85s cubic-bezier(.2,.72,.24,1) both; }
+  .headline h1 {
+    animation: grid-rise 0.85s cubic-bezier(0.2, 0.72, 0.24, 1) both;
+  }
   @keyframes grid-rise {
-    from { transform: translateY(36%) scale(.91) rotateX(23deg); opacity: 0; }
-    to { transform: none; opacity: 1; }
+    from {
+      transform: translateY(36%) scale(0.91) rotateX(23deg);
+      opacity: 0;
+    }
+    to {
+      transform: none;
+      opacity: 1;
+    }
   }
 }
 @media (forced-colors: active) {
-  .headline h1:after { display: none; }
+  .headline h1:after {
+    display: none;
+  }
+}
+
+.hero .intro .actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+.hero .intro .actions #enter-grid {
+  order: -1;
+  background: linear-gradient(110deg, #56f5de, #12d9ca);
+  color: #041316;
+  padding-inline: 24px;
+  gap: 16px;
+  font-weight: 850;
+}
+#enter-grid:hover svg {
+  transform: translateX(4px);
+}
+#enter-grid svg {
+  transition: transform 0.2s;
+}
+@container (width < 700px) {
+  .hero .intro .actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    max-width: 355px;
+    margin: auto;
+    gap: 6px;
+  }
+  .hero .intro .actions #enter-grid {
+    grid-column: span 2;
+    min-height: 42px;
+  }
+  .hero .intro .actions .outline {
+    font-size: 12px;
+    padding: 6px 2px;
+    gap: 6px;
+    min-height: 36px;
+  }
+}
+@container (height < 570px) and (width < 700px) {
+  .hero .intro .actions {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 5px;
+  }
+  .hero .intro .actions :is(#enter-grid, .outline) {
+    font-size: 11px;
+    padding: 7px;
+    min-height: 35px;
+  }
+  .hero .intro svg {
+    display: none;
+  }
+}
+dialog.track-run[open] {
+  display: block;
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  background: #080b0c;
+  overflow: hidden;
+  animation: none;
+  touch-action: none;
+}
+.track-run::backdrop {
+  backdrop-filter: none;
+  background: transparent;
+}
+.track-run canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.track-run .skip-run {
+  position: absolute;
+  bottom: max(24px, env(safe-area-inset-bottom));
+  right: 5%;
+  color: white;
+  background: #05090bc9;
+  padding: 12px 19px;
+  border: 1px solid #fff6;
+  font-weight: 700;
+  border-radius: 5px;
+  cursor: pointer;
+}
+.track-run .run-progress {
+  position: absolute;
+  inset: auto 0 0;
+  height: 3px;
+  background: #28eddb;
+  transform-origin: left;
+}
+#content:focus {
+  outline: none;
 }

@@ -35,8 +35,8 @@ export function drive(hero) {
     title.style.transform =
       `perspective(${Math.max(800, rect.width * 1.2)}px) ` +
       `translate3d(${-x * 1.8}%, ${shift}%, 0) ` +
-      `rotateY(${x * 8}deg) rotateX(${y * 9 + depth * 12}deg) scale(${1 - depth * .09})`;
-    words.style.setProperty("--shine", (50 + x * 48) + "%");
+      `rotateY(${x * 8}deg) rotateX(${y * 9 + depth * 12}deg) scale(${1 - depth * 0.09})`;
+    words.style.setProperty("--shine", 50 + x * 48 + "%");
   }
   function schedule() {
     if (!tick) tick = requestAnimationFrame(draw);
@@ -59,3 +59,21 @@ export function drive(hero) {
   reduced.addEventListener("change", schedule);
   draw();
 }
+
+import { runTrack } from "./track.js?v=43";
+const entrance = document.querySelector("#enter-grid");
+entrance?.addEventListener("click", (event) => {
+  if (
+    event.ctrlKey ||
+    event.metaKey ||
+    event.shiftKey ||
+    event.altKey ||
+    event.button
+  )
+    return;
+  event.preventDefault();
+  runTrack(
+    document.querySelector("#cover"),
+    document.querySelector("#content"),
+  );
+});
