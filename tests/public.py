@@ -4,7 +4,7 @@ import os
 with sync_playwright() as p:
  b=p.chromium.launch(executable_path=os.getenv('CHROMIUM'),args=['--no-sandbox'])
  for width in [390,1440,768,320,1152]:
-  a=b.new_page(viewport={'width':width,'height':920})
+  a=b.new_page(has_touch=width==390,viewport={'width':width,'height':920})
   a.set_default_timeout(4000)
   errors=[]
   a.on('pageerror',lambda e: errors.append(str(e)))
@@ -56,6 +56,31 @@ with sync_playwright() as p:
    if path=='galeria':expect(a.locator('.photo')).to_have_count(10)
    if path=='':
     expect(a.locator('.tile')).to_have_count(3)
+    if width==1440:
+     a.mouse.move(900,230)
+     expect(a.locator('.view-photo svg')).to_be_visible()
+     expect(a.locator('.view-photo')).to_have_css('background-color','rgba(0, 0, 0, 0)')
+     a.mouse.click(900,230)
+     expect(a.locator('dialog[open] .lens')).to_be_visible()
+     a.keyboard.press('Escape')
+     a.emulate_media(reduced_motion='reduce')
+     a.locator('#next').press('ArrowRight')
+     expect(a.locator('#slide')).to_have_text('02')
+     expect(a.locator('.previous')).to_have_count(0)
+     a.emulate_media(reduced_motion='no-preference')
+    if width in [390,768]:
+     device=a.context.new_cdp_session(a)
+     if width==768:device.send("Emulation.setTouchEmulationEnabled",{"enabled":True})
+     def swipe(x,y):
+      for i in range(7):
+       device.send('Input.dispatchTouchEvent',{'type':'touchMove' if i else 'touchStart','touchPoints':[{'x':230+x*i,'y':245+y*i}]})
+      device.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]})
+     swipe(-22,1)
+     expect(a.locator('#slide')).to_have_text('02')
+     swipe(-11,-22)
+     expect(a.locator('#slide')).to_have_text('02')
+     a.wait_for_function('window.scrollY>0')
+     a.evaluate('window.scrollTo({top:0,behavior:"instant"})')
     a.locator('[data-frame="2"]').click()
     expect(a.locator('#slide')).to_have_text('03')
     expect(a.locator('#contacto .networks a')).to_have_count(2)

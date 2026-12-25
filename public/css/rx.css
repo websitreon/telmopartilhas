@@ -2100,7 +2100,7 @@ nav a:hover:before {
   }
 }
 /* Capa fotográfica */
-.hero #cover {
+.hero .exposure {
   width: 100%;
   height: 100%;
   object-position: center 70%;
@@ -2203,7 +2203,7 @@ nav a:hover:before {
   .hero .intro h1 {
     font-size: 7vw;
   }
-  .hero #cover {
+  .hero .exposure {
     height: 65vw;
   }
   .hero:after {
@@ -2215,7 +2215,7 @@ nav a:hover:before {
   }
 }
 @media (max-width: 620px) {
-  .hero #cover {
+  .hero .exposure {
     height: 88vw;
   }
   .hero .heroInner {
@@ -2248,6 +2248,99 @@ nav a:hover:before {
   .hero .frames,
   .hero .slider {
     gap: 4px;
+  }
+}
+
+.hero .view-photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  cursor: zoom-in;
+  touch-action: pan-y pinch-zoom;
+}
+#play-slides {
+  position: relative;
+}
+#play-slides svg {
+  position: absolute;
+  inset: -1px;
+  width: calc(100% + 2px);
+  height: calc(100% + 2px);
+  transform: rotate(-90deg);
+  pointer-events: none;
+}
+.view-photo svg {
+  display: none;
+}
+.hero .heroInner {
+  position: relative;
+  pointer-events: none;
+}
+.heroInner :is(a, button, h1, p, #strap) {
+  pointer-events: auto;
+}
+.heroInner :is(h1, p, #strap) {
+  width: fit-content;
+}
+.hero .exposure {
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hero #cover {
+    transition:
+      translate 0.4s ease-out,
+      transform 0.18s ease-out;
+  }
+  .hero .frames [data-frame],
+  .hero .slider button,
+  .hero #expand {
+    transition:
+      transform 0.23s ease,
+      border-color 0.2s,
+      opacity 0.2s;
+  }
+  .hero .frames [data-frame]:is(:focus-visible, :hover) {
+    transform: translateY(-5px) scale(1.09);
+    border-color: var(--a);
+  }
+  .hero .slider button:active,
+  .hero #expand:active,
+  .hero .intro a:active {
+    transform: scale(0.94);
+  }
+  .hero .intro a:hover svg {
+    transform: rotate(-9deg) scale(1.15);
+  }
+  .hero .intro a svg {
+    transition: transform 0.25s;
+  }
+}
+@media (prefers-reduced-motion: no-preference) and (pointer: fine) {
+  .view-photo.aiming {
+    cursor: none;
+  }
+  .view-photo.aiming svg {
+    display: block;
+    position: absolute;
+    top: 0;
+    left: 0;
+    pointer-events: none;
+    filter: drop-shadow(0 1px 3px #000);
+  }
+  .hero #next:hover {
+    transform: translateX(3px);
+  }
+  .hero #prev:hover {
+    transform: translateX(-3px);
+  }
+}
+@media (forced-colors: active) {
+  .view-photo.aiming {
+    cursor: zoom-in;
   }
 }
 /* Contacto */

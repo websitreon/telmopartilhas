@@ -142,23 +142,53 @@ for (const tile of document.querySelectorAll(".tile[data-album]")) {
       selected,
     );
 }
+let gestures;
 function carousel(cover) {
+  gestures?.abort();
+  gestures = new AbortController();
+  const options = { passive: true, signal: gestures.signal };
   const hero = $(".hero");
   const play = $("#play-slides");
   const motion = matchMedia(
     "(prefers-reduced-motion: no-preference) and (pointer:fine)",
   );
-  hero.onpointermove = (e) => {
-    if (!motion.matches) return;
-    const box = hero.getBoundingClientRect();
-    $("#cover").style.translate =
-      (0.5 - (e.clientX - box.left) / box.width) * 1.8 +
-      "% " +
-      (0.5 - (e.clientY - box.top) / box.height) * 2.8 +
-      "%";
+  const photo = $("#cover"),
+    viewer = $(".view-photo"),
+    finder = viewer.firstElementChild;
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  let tick;
+  viewer.onpointermove = (e) => {
+    if (!motion.matches || e.pointerType !== "mouse") return;
+    cancelAnimationFrame(tick);
+    tick = requestAnimationFrame(() => {
+      const box = viewer.getBoundingClientRect();
+      const x = e.clientX - box.left,
+        y = e.clientY - box.top;
+      finder.style.transform =
+        "translate3d(" + (x - 32) + "px," + (y - 32) + "px,0)";
+      viewer.classList.add("aiming");
+      photo.style.translate =
+        (0.5 - x / box.width) * 3 + "% " + (0.5 - y / box.height) * 3 + "%";
+    });
   };
-  hero.onpointerleave = () => ($("#cover").style.translate = "");
+  viewer.onpointerleave = () => {
+    cancelAnimationFrame(tick);
+    viewer.classList.remove("aiming");
+    photo.style.translate = "";
+  };
+  let progress;
+  function countdown() {
+    progress?.cancel();
+    if (!reduced.matches)
+      progress = play
+        .querySelector("circle")
+        .animate(
+          [{ strokeDashoffset: "100" }, { strokeDashoffset: "0" }],
+          5500,
+        );
+  }
   const stop = () => {
+    progress?.cancel();
     clearInterval(slideClock);
     slideClock = null;
     play.setAttribute("aria-label", "Reproduzir destaques");
@@ -170,13 +200,16 @@ function carousel(cover) {
     play.setAttribute("aria-label", "Pausar destaques");
     play.setAttribute("aria-pressed", "true");
     show(1);
+    countdown();
     slideClock = setInterval(() => {
       if (
         !document.hidden &&
         !document.querySelector("dialog[open]") &&
         hero.getBoundingClientRect().bottom > 0
-      )
+      ) {
         show(1);
+        countdown();
+      }
     }, 5500);
   };
   hero.onkeydown = (e) => {
@@ -208,16 +241,29 @@ function carousel(cover) {
     document
       .querySelectorAll("[data-frame]")
       .forEach((el, i) => el.setAttribute("aria-pressed", i === n));
-    if (delta && !matchMedia("(prefers-reduced-motion: reduce)").matches)
-      $("#cover").animate(
-        [
-          { opacity: 0.55, transform: "scale(1.03)" },
-          { opacity: 1, transform: "scale(1)" },
-        ],
-        { duration: 480 },
-      );
-    $("#cover").src =
-      slides[n][0] === "rx0" ? "/assets/rx/0.webp" : img(slides[n][0]);
+    const url = img(slides[n][0]);
+    hero.querySelector(".previous")?.remove();
+    if (delta && !reduced.matches && photo.complete && photo.naturalWidth) {
+      // Manter a imagem visível até à descodificação da próxima.
+      const last = photo.cloneNode(false);
+      last.removeAttribute("id");
+      last.classList.add("previous");
+      last.alt = "";
+      photo.after(last);
+      photo.src = url;
+      photo
+        .decode()
+        .then(() => {
+          if (!last.isConnected) return;
+          const fade = last.animate([{ opacity: 1 }, { opacity: 0 }], {
+            duration: 420,
+            easing: "ease-out",
+            fill: "forwards",
+          });
+          fade.onfinish = () => last.remove();
+        })
+        .catch(() => last.remove());
+    } else photo.src = url;
     $("#caption").textContent = $("#cover").alt = slides[n][1];
     $("#slide").textContent = "0" + (n + 1);
     $(".line").style.setProperty("--progress", ((n + 1) * 100) / 3 + "%");
@@ -239,7 +285,8 @@ function carousel(cover) {
       show(Number(el.dataset.frame) - n);
     }
   };
-  $("#expand").onclick = () =>
+  $("#expand").onclick = () => {
+    stop();
     lightbox(
       slides.map(([id, title]) => ({
         id,
@@ -248,15 +295,56 @@ function carousel(cover) {
       })),
       n,
     );
-  let start;
-  $(".hero").ontouchstart = (e) => (start = e.touches[0].clientX);
-  $(".hero").ontouchend = (e) => {
-    let dx = e.changedTouches[0].clientX - start;
-    if (Math.abs(dx) > 70) {
-      stop();
-      show(dx < 0 ? 1 : -1);
-    }
   };
+  let start,
+    suppressUntil = 0;
+  viewer.onclick = (event) => {
+    if (event.detail && performance.now() < suppressUntil) return;
+    $("#expand").click();
+  };
+  function resetDrag() {
+    start = null;
+    photo.style.transform = "";
+  }
+  hero.addEventListener(
+    "touchstart",
+    (e) => {
+      resetDrag();
+      if (e.touches.length === 1) start = e.touches[0];
+    },
+    options,
+  );
+  hero.addEventListener(
+    "touchmove",
+    (e) => {
+      if (!start || e.touches.length !== 1) return resetDrag();
+      const dx = e.touches[0].clientX - start.clientX,
+        dy = e.touches[0].clientY - start.clientY;
+      if (Math.abs(dy) > Math.abs(dx) && Math.abs(dy) > 10) return resetDrag();
+      if (Math.abs(dx) > 10 && !reduced.matches)
+        photo.style.transform =
+          "scale(1.06) translateX(" +
+          Math.max(-2.6, Math.min(2.6, dx / 35)) +
+          "%)";
+    },
+    options,
+  );
+  hero.addEventListener("touchcancel", resetDrag, options);
+  hero.addEventListener(
+    "touchend",
+    (e) => {
+      if (!start) return;
+      const dx = e.changedTouches[0].clientX - start.clientX,
+        dy = e.changedTouches[0].clientY - start.clientY;
+      resetDrag();
+      if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+        suppressUntil = performance.now() + 400;
+        stop();
+        show(dx < 0 ? 1 : -1);
+      }
+    },
+    options,
+  );
 }
 if (page === "portal")
   document.addEventListener("pilot-view", (e) =>
