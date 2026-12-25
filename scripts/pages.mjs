@@ -191,6 +191,6 @@ ${["404", "portal"].includes(key) ? '<meta name="robots" content="noindex">' : "
     }
 <div id="content" class="wrap">${copy[key] || '<p role="status">A carregar…</p>'}</div></main>
 ${footer}
-<script type="module" src="/js/site.js?v=capa43"></script>${key === "portal" ? '<script defer src="/js/portal.js?v=capa40"></script>' : ""}</body></html>`,
+<script type="module" src="/js/site.js?v=capa44"></script>${key === "portal" ? '<script defer src="/js/portal.js?v=capa40"></script>' : ""}</body></html>`,
   );
 }

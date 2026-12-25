@@ -60,7 +60,7 @@ export function drive(hero) {
   draw();
 }
 
-import { runTrack } from "./track.js?v=43";
+import { runTrack } from "./track.js?v=44";
 const entrance = document.querySelector("#enter-grid");
 entrance?.addEventListener("click", (event) => {
   if (

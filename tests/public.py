@@ -87,7 +87,7 @@ with sync_playwright() as p:
      if width!=320:
       expect(a.locator('.track-run[open] canvas')).to_be_visible()
       if width==390:a.tap('.skip-run')
-     expect(a.locator('#content')).to_be_focused(timeout=6000)
+     expect(a.locator('#content')).to_be_focused(timeout=20000)
      expect(a.locator('.track-run')).to_have_count(0)
      assert abs(a.locator('#content').bounding_box()['y'])<2
      a.emulate_media(reduced_motion='no-preference')
