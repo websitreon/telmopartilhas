@@ -1,6 +1,6 @@
 """Executar contra Wrangler local e a base descartável com 0001 e tests/prova.sql."""
 from playwright.sync_api import sync_playwright,expect
-import os
+import os,re
 with sync_playwright() as p:
  b=p.chromium.launch(executable_path=os.getenv('CHROMIUM'),args=['--no-sandbox'])
  for width in [390,1440,768,320,1152]:
@@ -56,29 +56,17 @@ with sync_playwright() as p:
    if path=='galeria':expect(a.locator('.photo')).to_have_count(10)
    if path=='':
     expect(a.locator('.tile')).to_have_count(3)
-    a.click('#enter-track')
-    tour=a.locator('#track')
-    expect(tour).to_be_visible()
-    expect(tour.locator('.gate img')).to_have_count(3)
-    expect(tour.locator('h2')).to_have_text('Duelo na terra')
-    tour.locator('.route').press('ArrowRight')
-    expect(tour.locator('small')).to_have_text('ETAPA 02 / 03')
-    tour.get_by_role('button',name='Etapa seguinte').click()
-    expect(tour.locator('small')).to_have_text('ETAPA 03 / 03')
-    expect(tour.get_by_role('button',name='Etapa seguinte')).to_be_disabled()
-    tour.locator('.inspect').click()
-    expect(a.locator('dialog[open] img')).to_have_attribute('src','/assets/rx/4.webp')
-    a.click('#close')
-    a.locator('[data-frame="0"]').click()
-    a.emulate_media(reduced_motion='reduce')
-    a.click('#enter-track')
-    tour.locator('.route').press('ArrowDown')
-    expect(tour.locator('small')).to_have_text('ETAPA 02 / 03')
-    a.keyboard.press('Escape')
-    expect(tour).to_have_count(0)
-    a.emulate_media(reduced_motion='no-preference')
+    expect(a.locator('.scene')).to_be_visible()
+    expect(a.locator('#cover')).to_have_attribute('src','/assets/rx/4.webp')
+    expect(a.locator('dialog[open],#enter-track')).to_have_count(0)
+    expect(a.locator('.grid-cars')).to_be_visible()
+    expect(a.get_by_role('link',name='Explorar galeria',exact=True).first).to_have_attribute('href','/galeria')
     if width==1440:
      a.mouse.move(900,230)
+     expect(a.locator('.scene')).to_have_attribute('style',re.compile('translate3d'))
+     a.evaluate('window.scrollTo(0,240)')
+     a.wait_for_function('document.querySelector(".scene").style.transform.includes("vmax") && window.scrollY>100')
+     a.evaluate('window.scrollTo({top:0,behavior:"instant"})')
      expect(a.locator('.view-photo')).to_have_css("cursor","zoom-in")
      expect(a.locator('.view-photo')).to_have_css('background-color','rgba(0, 0, 0, 0)')
      a.mouse.click(900,230)
@@ -88,6 +76,8 @@ with sync_playwright() as p:
      a.locator('#next').press('ArrowRight')
      expect(a.locator('#slide')).to_have_text('02')
      expect(a.locator('.previous')).to_have_count(0)
+     expect(a.locator('.scene')).to_have_css('transform','none')
+     expect(a.locator('.grid-cars')).to_be_hidden()
      a.emulate_media(reduced_motion='no-preference')
     if width in [390,768]:
      device=a.context.new_cdp_session(a)

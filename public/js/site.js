@@ -195,7 +195,7 @@ function carousel(cover) {
       show(e.key === "ArrowLeft" ? -1 : 1);
     }
   };
-  const slides = (cover?.images || ["rx0", "rx8", "rx4"]).map((id, i) => {
+  const slides = (cover?.images || ["rx4", "rx0", "rx8"]).map((id, i) => {
     const title =
       cover?.captions[i] ||
       (id === "rx8"
@@ -207,8 +207,8 @@ function carousel(cover) {
     return [id, title];
   });
   if (cover) {
-    $(".intro h1 span").textContent = cover.first;
-    $(".intro h1 em").textContent = cover.second;
+    $(".headline h1 span").textContent = cover.first;
+    $(".headline h1 em").textContent = cover.second;
     $(".intro p").textContent = cover.intro;
   }
   let n = 0;
@@ -218,11 +218,14 @@ function carousel(cover) {
       .querySelectorAll("[data-frame]")
       .forEach((el, i) => el.setAttribute("aria-pressed", i === n));
     const url = img(slides[n][0]);
+    const previousShot = hero.dataset.shot;
+    hero.dataset.shot = slides[n][0];
     hero.querySelector(".previous")?.remove();
     if (delta && !reduced.matches && photo.complete && photo.naturalWidth) {
       // Manter a imagem visível até à descodificação da próxima.
       const last = photo.cloneNode(false);
       last.removeAttribute("id");
+      last.dataset.shot = previousShot;
       last.classList.add("previous");
       last.alt = "";
       photo.after(last);
@@ -261,27 +264,6 @@ function carousel(cover) {
       show(Number(el.dataset.frame) - n);
     }
   };
-  $("#enter-track").onclick = async () => {
-    stop();
-    const button = $("#enter-track");
-    button.disabled = true;
-    try {
-      const { openTrack } = await import("./pista.js?v=37");
-      button.disabled = false;
-      button.focus({ preventScroll: true });
-      openTrack(
-        slides.map(([id, title]) => ({ src: img(id), title })),
-        n,
-        (index) => {
-          show(index - n);
-          $("#expand").click();
-        },
-      );
-    } catch {
-      button.disabled = false;
-      $("#expand").click();
-    }
-  };
   $("#expand").onclick = () => {
     stop();
     lightbox(
@@ -301,7 +283,7 @@ function carousel(cover) {
   };
   function resetDrag() {
     start = null;
-    photo.style.transform = "";
+    $(".camera").style.transform = "";
   }
   hero.addEventListener(
     "touchstart",
@@ -319,7 +301,7 @@ function carousel(cover) {
         dy = e.touches[0].clientY - start.clientY;
       if (Math.abs(dy) > Math.abs(dx) && Math.abs(dy) > 10) return resetDrag();
       if (Math.abs(dx) > 10 && !reduced.matches)
-        photo.style.transform =
+        $(".camera").style.transform =
           "scale(1.06) translateX(" +
           Math.max(-2.6, Math.min(2.6, dx / 35)) +
           "%)";
@@ -603,6 +585,9 @@ function agenda(events) {
   );
 }
 async function home() {
+  import("./pista.js?v=38")
+    .then(({ drive }) => drive($(".hero")))
+    .catch(() => {});
   carousel();
   const { events, live, gallery, cover } = await api("public/home").catch(
     () => ({ events: [], live: {}, gallery: [] }),
