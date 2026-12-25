@@ -186,7 +186,7 @@ function carousel(cover) {
       show(e.key === "ArrowLeft" ? -1 : 1);
     }
   };
-  const slides = (cover?.images || ["rx8", "rx0", "rx4"]).map((id, i) => {
+  const slides = (cover?.images || ["rx0", "rx8", "rx4"]).map((id, i) => {
     const title =
       cover?.captions[i] ||
       (id === "rx8"
@@ -216,16 +216,6 @@ function carousel(cover) {
         ],
         { duration: 480 },
       );
-    if (delta && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      $(".speed-flash").animate(
-        [
-          { transform: "translateX(-140%) skewX(-22deg)", opacity: 0 },
-          { opacity: 0.8, offset: 0.36 },
-          { transform: "translateX(670%) skewX(-22deg)", opacity: 0 },
-        ],
-        { duration: 630, easing: "ease-out" },
-      );
-    }
     $("#cover").src =
       slides[n][0] === "rx0" ? "/assets/rx/0.webp" : img(slides[n][0]);
     $("#caption").textContent = $("#cover").alt = slides[n][1];

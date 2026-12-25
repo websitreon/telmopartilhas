@@ -525,7 +525,7 @@
         second: "Sem filtros.",
         intro:
           "Da partida à bandeira de xadrez, pela objetiva de Telmo Partilhas.",
-        images: ["rx8", "rx0", "rx4"],
+        images: ["rx0", "rx8", "rx4"],
       };
       for (const key of ["first", "second", "intro"])
         form.elements[key].value = draft[key];

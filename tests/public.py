@@ -110,7 +110,7 @@ with sync_playwright() as p:
    expect(a.locator('.photo')).to_have_count(10)
   a.locator('.photo').first.click()
   a.click('#forward')
-  a.wait_for_function('document.querySelector("dialog img").naturalWidth>0')
+  a.locator("dialog[open] img").first.evaluate("img => img.decode()")
   a.click('#save')
   a.click('#close')
   a.check('#fav')
