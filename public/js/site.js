@@ -48,12 +48,13 @@ const ms = (n) =>
 const img = (id, small = false) =>
   !small && id === "rx0"
     ? "/assets/rx/0.jpg"
-    : !small && id === "rx4" ? "/assets/rx/lousada-1912.webp?v=41"
-    : !small && id === "rx8"
-      ? "/assets/rx/" + id[2] + ".webp?v=39"
-      : /^rx[0-9]$/.test(id)
-        ? "/assets/rx/" + id[2] + (small ? "-s" : "") + ".webp"
-        : "/api/media/" + encodeURIComponent(id);
+    : !small && id === "rx4"
+      ? "/assets/rx/lousada-1912.webp?v=41"
+      : !small && id === "rx8"
+        ? "/assets/rx/" + id[2] + ".webp?v=39"
+        : /^rx[0-9]$/.test(id)
+          ? "/assets/rx/" + id[2] + (small ? "-s" : "") + ".webp"
+          : "/api/media/" + encodeURIComponent(id);
 const table = (headers, rows) =>
   rows.length
     ? `<div class="scroll" tabindex="0"><table><thead><tr>${headers
@@ -170,90 +171,197 @@ if (page === "portal")
     lightbox(e.detail.items, e.detail.index, true),
   );
 function lightbox(items, initial, personal = false) {
+  if (!items.length) return;
   const dialog = document.createElement("dialog");
+  dialog.className = "viewer";
   document.body.append(dialog);
+  const icon = (path) =>
+    `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${path}"/></svg>`;
+  const heart = icon("M12 21 3.8 13C-2 7 6 0 12 6.5 18 0 26 7 20.2 13Z");
+  const magnify = (active) =>
+    icon(
+      "M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0M15 15l6 6M7 10h6" +
+        (active ? "" : "M10 7v6"),
+    );
+  const multi = items.length > 1;
   let i = initial;
+  dialog.innerHTML = `
+    <div class="vtop">
+      <div class="vheading" aria-live="polite"><div class="vindex"></div><h2></h2></div>
+      <button id="zoom" aria-pressed="false" aria-label="Ampliar 2×"></button>
+      <button id="close" aria-label="Fechar" title="Fechar (Esc)" autofocus>${icon("M6 6l12 12M18 6 6 18")}</button>
+    </div>
+    <div class="vstage">
+      <button class="vstep" aria-label="Anterior" id="back">${icon("M15 5l-7 7 7 7")}</button>
+      <div class="lens"><img alt="" draggable="false"></div>
+      <button class="vstep" aria-label="Seguinte" id="forward">${icon("M9 5l7 7-7 7")}</button>
+      <output></output>
+    </div>
+    <div class="vcaption"></div>
+    <div class="vbar">
+      <div class="vtools">${personal ? "" : `<button id="save"></button><button id="share" aria-label="Partilhar" title="Partilhar">${icon("M9 11l7-4M9 13l7 4M9 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0M21 5a3 3 0 1 1-6 0 3 3 0 0 1 6 0M21 19a3 3 0 1 1-6 0 3 3 0 0 1 6 0")}<span>Partilhar</span></button>`}</div>
+      <div class="vstrip" role="group" aria-label="Miniaturas"></div>
+      <a class="button vorder">${personal ? icon("M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4") + "Descarregar" : "Pedir foto" + icon("M5 12h14m-6-6 6 6-6 6")}</a>
+    </div>`;
+  const get = (selector) => dialog.querySelector(selector);
+  const lens = get(".lens"),
+    photo = lens.firstChild,
+    zoom = get("#zoom"),
+    strip = get(".vstrip"),
+    order = get(".vorder"),
+    message = get("output");
+  const compact = matchMedia("(max-width:760px) and (min-height:541px)");
+  function positionStrip() {
+    if (compact.matches) get(".vstage").append(strip);
+    else order.before(strip);
+  }
+  positionStrip();
+  compact.addEventListener("change", positionStrip);
+  get("#back").hidden = get("#forward").hidden = strip.hidden = !multi;
+  dialog.classList.toggle("single", !multi);
+  const number = (n) => String(n).padStart(2, "0");
+  function setZoom(active) {
+    lens.classList.toggle("enlarged", active);
+    zoom.setAttribute("aria-pressed", active);
+    const label = active ? "Reduzir" : "Ampliar 2×";
+    zoom.setAttribute("aria-label", label);
+    zoom.title = label;
+    zoom.innerHTML = magnify(active) + "<span>" + label + "</span>";
+    if (!active) photo.style.transformOrigin = "";
+  }
+  function favorite() {
+    const save = get("#save"),
+      saved = !!items[i].saved;
+    save.innerHTML =
+      heart + "<span>" + (saved ? "Guardada" : "Favorita") + "</span>";
+    save.setAttribute("aria-pressed", saved);
+    save.title = saved ? "Remover das favoritas" : "Adicionar às favoritas";
+    save.setAttribute("aria-label", save.title);
+  }
   function show(delta) {
+    const fromStrip = strip.contains(document.activeElement);
     i = (i + delta + items.length) % items.length;
-    const x = items[i];
-    dialog.innerHTML = `<div class="lens"><img src="${img(x.id)}" alt="${esc(x.title)}"></div><div>${esc(x.title)} · ${i + 1} / ${items.length}</div><small>${esc(x.caption)}</small><div class="actions"><button aria-label="Anterior" id="back">←</button><button aria-label="Seguinte" id="forward">→</button>${personal ? "" : '<button id="save">' + (x.saved ? "♥ Guardada" : "♡ Favorita") + '</button><button id="share">Partilhar</button>'}<button id="zoom" aria-pressed="false">Ampliar 2×</button>${personal ? '<a class="button primary" download href="/api/driver/download/' + encodeURIComponent(x.id) + '">Descarregar ↓</a>' : '<a class="button" href="/servicos?foto=' + x.id + '#pedido">Pedir foto</a>'}<button id="close">Fechar ×</button></div><output></output>`;
-    dialog.setAttribute("aria-label", x.title || "Fotografia");
-    const lens = dialog.querySelector(".lens");
-    const zoom = dialog.querySelector("#zoom");
-    const point = (e) => {
-      const r = lens.getBoundingClientRect();
-      lens.firstChild.style.transformOrigin =
-        ((e.clientX - r.left) / r.width) * 100 +
-        "% " +
-        ((e.clientY - r.top) / r.height) * 100 +
-        "%";
-    };
-    zoom.onclick = () => {
-      const active = lens.classList.toggle("enlarged");
-      zoom.setAttribute("aria-pressed", active);
-      zoom.textContent = active ? "Reduzir" : "Ampliar 2×";
-      if (!active) lens.firstChild.style.transformOrigin = "";
-    };
-    lens.onclick = (e) => {
-      point(e);
-      zoom.click();
-    };
-    lens.onpointermove = (e) => {
-      if (lens.classList.contains("enlarged")) point(e);
-    };
-    $("#back").hidden = $("#forward").hidden = items.length < 2;
-    $("#back").onclick = () => show(-1);
-    $("#forward").onclick = () => show(1);
-    $("#close").onclick = () => dialog.close();
-    if (!personal) {
-      $("#save").onclick = async () => {
-        try {
-          sessionStorage["fav." + x.id] = x.saved ? "" : "1";
-          x.saved = !x.saved;
-          show(0);
-        } catch (e) {
-          dialog.querySelector("output").textContent = e.message;
-        }
-      };
-      $("#share").onclick = async () => {
-        const url =
-          location.origin + "/galeria?photo=" + encodeURIComponent(x.id);
-        try {
-          if (navigator.share) await navigator.share({ url });
-          else {
-            await navigator.clipboard.writeText(url);
-            dialog.querySelector("output").textContent = "Ligação copiada.";
-          }
-        } catch {
-          dialog.querySelector("output").textContent = url;
-        }
-      };
+    const x = items[i],
+      title = x.title || x.event_name || "Fotografia";
+    message.textContent = "";
+    dialog.setAttribute("aria-label", title);
+    get("h2").textContent = title;
+    get("h2").title = title;
+    get(".vindex").textContent =
+      (personal ? "Área de piloto" : "Galeria") +
+      "   /   " +
+      number(i + 1) +
+      " de " +
+      number(items.length);
+    get(".vcaption").textContent = x.caption || "";
+    setZoom(false);
+    photo.alt = title;
+    photo.src = img(x.id);
+    dialog.style.setProperty("--shot", 'url("' + img(x.id, true) + '")');
+    const id = encodeURIComponent(x.id);
+    if (personal) {
+      order.download = "";
+      order.href = "/api/driver/download/" + id;
+    } else {
+      order.href = "/servicos?foto=" + id + "#pedido";
+      favorite();
     }
-
-    $("#close").focus({ preventScroll: true });
+    if (!multi) return;
+    const first = Math.max(0, Math.min(i - 2, items.length - 5));
+    strip.replaceChildren();
+    for (let k = first; k < Math.min(items.length, first + 5); k++) {
+      const thumb = document.createElement("button");
+      thumb.style.backgroundImage = 'url("' + img(items[k].id, true) + '")';
+      thumb.setAttribute("aria-label", "Ver fotografia " + (k + 1));
+      thumb.setAttribute("aria-current", k === i);
+      thumb.onclick = () => show(k - i);
+      strip.append(thumb);
+    }
+    if (fromStrip)
+      strip.querySelector("[aria-current=true]").focus({ preventScroll: true });
+  }
+  function point(e) {
+    const r = lens.getBoundingClientRect();
+    photo.style.transformOrigin =
+      ((e.clientX - r.left) / r.width) * 100 +
+      "% " +
+      ((e.clientY - r.top) / r.height) * 100 +
+      "%";
+  }
+  zoom.onclick = () => setZoom(!lens.classList.contains("enlarged"));
+  let dragged = false;
+  lens.onclick = (e) => {
+    if (dragged) return;
+    point(e);
+    zoom.click();
+  };
+  lens.onpointerdown = () => {
+    dragged = false;
+  };
+  lens.onpointermove = (e) => {
+    if (lens.classList.contains("enlarged")) {
+      if (e.pointerType === "touch") dragged = true;
+      point(e);
+    }
+  };
+  get("#back").onclick = () => show(-1);
+  get("#forward").onclick = () => show(1);
+  get("#close").onclick = () => dialog.close();
+  if (!personal) {
+    get("#save").onclick = () => {
+      const x = items[i];
+      try {
+        sessionStorage["fav." + x.id] = x.saved ? "" : "1";
+        x.saved = !x.saved;
+        favorite();
+      } catch {
+        message.textContent =
+          "Não foi possível guardar a favorita nesta sessão.";
+      }
+    };
+    get("#share").onclick = async () => {
+      const x = items[i],
+        url = location.origin + "/galeria?photo=" + encodeURIComponent(x.id);
+      try {
+        if (navigator.share) await navigator.share({ url });
+        else {
+          await navigator.clipboard.writeText(url);
+          if (items[i] === x) message.textContent = "Ligação copiada.";
+        }
+      } catch (e) {
+        if (e.name !== "AbortError" && items[i] === x)
+          message.textContent = url;
+      }
+    };
   }
   dialog.onkeydown = (e) => {
-    if (e.key === "ArrowLeft") show(-1);
-    if (e.key === "ArrowRight") show(1);
+    if (!multi || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+      e.preventDefault();
+      show(e.key === "ArrowLeft" ? -1 : 1);
+    }
   };
   let start;
-  dialog.ontouchstart = (e) => {
+  lens.ontouchstart = (e) => {
     start =
-      e.touches.length === 1 && !dialog.querySelector(".enlarged")
+      multi && e.touches.length === 1 && !lens.classList.contains("enlarged")
         ? e.touches[0]
         : null;
   };
-  dialog.ontouchend = (e) => {
+  lens.ontouchend = (e) => {
     if (!start) return;
     const d = e.changedTouches[0].clientX - start.clientX;
     if (
       Math.abs(d) > 55 &&
       Math.abs(d) > Math.abs(e.changedTouches[0].clientY - start.clientY)
-    )
+    ) {
+      dragged = true;
       show(d < 0 ? 1 : -1);
+    }
     start = null;
   };
   dialog.onclose = () => {
+    compact.removeEventListener("change", positionStrip);
     dialog.remove();
     if (page === "galeria") {
       if (q.has("fav")) draw();
